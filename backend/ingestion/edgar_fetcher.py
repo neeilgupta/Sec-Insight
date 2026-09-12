@@ -17,6 +17,12 @@ SEC_ARCHIVES_URL = (
 
 FormType = Literal["10-K", "10-Q"]
 
+# Tickers whose SEC ticker -> CIK entry points at the wrong entity. XOM's ticker
+# was reassigned to ExxonMobil Holding Corp (CIK 2115436), a post-reorg shell
+# with no 10-K filings; the operator company keeps filling under CIK 34088 but
+# no longer carries a ticker in company_ticker.json.
+_CIK_OVERRIDES: dict[str, int] = {"XOM": 34088}
+
 
 @dataclass(frozen=True)
 class FilingRef:
@@ -133,12 +139,15 @@ async def _get_cik(ticker: str, client: httpx.AsyncClient) -> int:
         client: Shared httpx async client.
 
     Returns:
-        Integer CIK.
+        Integer CIK. Tickers in _CIK_OVERRIDES bypass the network lookup.
 
     Raises:
         ValueError: If the ticker is not present in the SEC tickers map.
         httpx.HTTPStatusError: On non-2xx response.
     """
+    if ticker in _CIK_OVERRIDES:
+        return _CIK_OVERRIDES[ticker]
+    
     resp = await client.get(SEC_TICKERS_URL)
     resp.raise_for_status()
     tickers_data = resp.json()

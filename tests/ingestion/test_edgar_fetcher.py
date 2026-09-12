@@ -193,6 +193,31 @@ async def test_get_filing_info_exhausted_after_shards_raises():
 
 
 @pytest.mark.asyncio
+async def test_get_filing_info_uses_cik_override_and_skips_tickers_fetch():
+    xom_submissions = {
+        "filings": {
+            "recent": {
+                "form":            ["10-K"],
+                "accessionNumber": ["0000034088-26-000010"],
+                "primaryDocument": ["xom-20251231.htm"],
+                "filingDate":      ["2026-02-18"],
+                "reportDate":      ["2025-12-31"],
+            },
+            "files": [],
+        }
+    }
+    # Only one response queued: with the override, _get_cik never calls
+    # SEC_TICKERS_URL, so the submissions fetch is the first and only call.
+    mock_client = _make_mock_client([xom_submissions])
+    with patch("backend.ingestion.edgar_fetcher.httpx.AsyncClient", return_value=mock_client):
+        filing = await get_filing_info("XOM", "10-K", "Test test@example.com")
+
+    assert "0000034088" in filing.url
+    assert filing.filing_date == "2026-02-18"
+    mock_client.get.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_get_filing_info_raises_for_unknown_ticker():
     mock_client = _make_mock_client([TICKERS_JSON, SUBMISSIONS_JSON])
     with patch("backend.ingestion.edgar_fetcher.httpx.AsyncClient", return_value=mock_client):
