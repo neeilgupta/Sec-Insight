@@ -4,6 +4,12 @@ Reciprocal Rank Fusion (RRF, k=60).
 
 Query path only. Ingestion / embedding lives in backend/ingestion/indexer.py.
 
+The BM25 index is cached in-process per Chroma collection id, for the life of
+the process. This is safe because `index_chunks` (backend/ingestion/indexer.py)
+deletes and recreates a collection on re-index rather than updating it in
+place, so a re-indexed collection gets a fresh uuid and the cache key
+self-invalidates - there is no explicit invalidation path because none is needed.
+
 Public API
 ----------
 hybrid_search(query, collection_name, top_k=20) -> List[dict]
@@ -13,6 +19,9 @@ hybrid_search(query, collection_name, top_k=20) -> List[dict]
 from __future__ import annotations
 
 import logging
+import re
+import time
+
 import numpy as np
 from rank_bm25 import BM25Okapi
 
@@ -35,6 +44,17 @@ EMBED_MODEL = "text-embedding-3-small"
 BM25_CANDIDATES = 50
 VECTOR_CANDIDATES = 50
 RRF_K = 60
+
+# BM25 index per collection id. Keyed on collection.id (not name/count) so a
+# delete-then-recreate re-index - which assigns a fresh uuid - invalidates
+# the entry for free. See module docstring.
+_BM25_CACHE: dict[str, tuple[list[str], BM25Okapi]] = {}
+
+
+def _clearbm25_cache() -> None:
+    """Clear the BM25 cache. For testing only."""
+    _BM25_CACHE.clear()
+
 
 # Maps lowercase query substrings → heading substrings to boost from Chroma
 _SECTION_BOOST: dict[str, str] = {
@@ -62,9 +82,11 @@ def _detect_section(query: str) -> str | None:
 # Helpers
 # ---------------------------------------------------------------------------
 
+_TOKEN_RE = re.compile(r"[a-z0-9]+(?:[.\-][a-z0-9]+)*")
+
 
 def _tokenize(text: str) -> list[str]:
-    return text.lower().split()
+    return _TOKEN_RE.findall(text.lower())
 
 
 def _embed(query: str) -> list[float]:
@@ -102,34 +124,51 @@ def hybrid_search(
     # ------------------------------------------------------------------
     # 1. Fetch all child chunks for BM25 index
     # ------------------------------------------------------------------
-    all_data = collection.get(include=["documents", "metadatas"])
-    all_ids: list[str] = all_data["ids"]
-    all_docs: list[str] = all_data["documents"]
-    all_metas: list[dict] = all_data["metadatas"]
+    cache_key = str(collection.id)
+    cached = _BM25_CACHE.get(cache_key)
+    if cached is not None:
+        all_ids, bm25 = cached
+        cache_hit = True
+    else:
+        build_start = time.perf_counter()
+        corpus_data = collection.get(include=["documents"])
+        all_ids = corpus_data["ids"]
+        if not all_ids:
+            return []
+        corpus = [_tokenize(doc) for doc in corpus_data["documents"]]
+        bm25 = BM25Okapi(corpus)
+        _BM25_CACHE[cache_key] = (all_ids, bm25)
+        cache_hit = False
+        logger.info(
+            "bm25_cache_build | collection=%r | docs=%d | %.1fms",
+            collection_name, len(all_ids), (time.perf_counter() - build_start) * 1000,
+        )
 
     logger.debug(
-        "hybrid_search | collection=%r | total_docs=%d | query=%r",
-        collection_name, len(all_ids), query[:80],
+        "hybrid_search | collection=%r | total_docs=%d | cache_hit=%s | query=%r",
+        collection_name, len(all_ids), cache_hit, query[:80]
     )
 
-    if not all_ids:
-        return []
-
-    # Build a lookup so we can reconstruct results by chunk_id
-    id_to_doc = {id_: doc for id_, doc in zip(all_ids, all_docs)}
-    id_to_meta = {id_: meta for id_, meta in zip(all_ids, all_metas)}
-
     # ------------------------------------------------------------------
-    # 2. BM25 search — top-50
+    # 2. BM25 search — top-50, dropping zero-relevance candidates.
+    # `_tokenize` runs on the corpus and the query in the same process, so
+    # there is no index/query drift to worry about.
     # ------------------------------------------------------------------
-    corpus = [_tokenize(doc) for doc in all_docs]
-    bm25 = BM25Okapi(corpus)
     query_tokens = _tokenize(query)
     bm25_scores = bm25.get_scores(query_tokens)
 
-    n_bm25 = min(BM25_CANDIDATES, len(all_ids))
-    bm25_top_indices = np.argsort(bm25_scores)[::-1][:n_bm25]
-    bm25_ids = [all_ids[i] for i in bm25_top_indices]
+    bm25_ids: list[str] = []
+    for i in np.argsort(bm25_scores)[::-1]:
+        if bm25_scores[i] <= 0.0:
+            break # scores are sorted descending, nothing after this qualifies
+        bm25_ids.append(all_ids[i])
+        if len(bm25_ids) >= BM25_CANDIDATES:
+            break
+
+    if not bm25_ids:
+        logger.info(
+            "bm25_zero_candidates | collection=%r | query=%r", collection_name, query[:80],
+        )
 
     # ------------------------------------------------------------------
     # 3. Vector search — top-50
@@ -139,7 +178,7 @@ def hybrid_search(
     vector_results = collection.query(
         query_embeddings=[query_embedding],
         n_results=n_vector,
-        include=["documents", "metadatas"],
+        include=[],
     )
     vector_ids: list[str] = vector_results["ids"][0]
 
@@ -160,17 +199,13 @@ def hybrid_search(
         try:
             boosted = collection.get(
                 where={"heading": {"$contains": section_fragment}},
-                include=["documents", "metadatas"],
+                include=[],
             )
             boost_score = 1.0 / (RRF_K + 1)  # rank-1 equivalent
             added = 0
-            for id_, doc, meta in zip(
-                boosted["ids"], boosted["documents"], boosted["metadatas"]
-            ):
+            for id_ in boosted["ids"]:
                 if id_ not in rrf_scores:
                     rrf_scores[id_] = boost_score
-                    id_to_doc[id_] = doc
-                    id_to_meta[id_] = meta
                     added += 1
             logger.info(
                 "section_boost | fragment=%r | boosted=%d new chunks",
@@ -183,13 +218,22 @@ def hybrid_search(
     top_ids = sorted_ids[:top_k]
 
     # ------------------------------------------------------------------
-    # 5. Build result list
+    # 5. Hydrate only the top-k, indexed by id so ordering doesn't depend
+    # on Chroma preserving the order of `ids=` in `get()` (undocumented)
     # ------------------------------------------------------------------
+    if not top_ids:
+        return []
+
+    hydrated = collection.get(ids=top_ids, include=["documents", "metadatas"])
+    hydrate_map = {
+        id_: (doc, meta)
+        for id_, doc, meta in zip(hydrated["ids"], hydrated["documents"], hydrated["metadatas"])
+    }
     return [
         {
             "chunk_id": id_,
-            "text": id_to_doc[id_],
-            "metadata": id_to_meta[id_],
+            "text": hydrate_map[id_][0],
+            "metadata": hydrate_map[id_][1],
             "rrf_score": rrf_scores[id_],
         }
         for id_ in top_ids
@@ -201,16 +245,21 @@ def hybrid_search(
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    COLLECTION = "AAPL_10-K_2024-09-28"
+    logging.basicConfig(level=logging.INFO)
+
+    COLLECTION = "META_10-K_2026-01-29"
     QUERIES = [
-        "What were Apple's total net sales in fiscal 2024?",
-        "What is the gross margin percentage for fiscal 2024?",
-        "How did Services revenue perform compared to prior year?",
+        "What were the principal risk factors related to regulation?",
+        "Item 7A quantitative and qualitative disclosures about market risk",
+        "total revenue fiscal 2025",
     ]
 
     for q in QUERIES:
         print(f"\nQuery: {q}")
+        start = time.perf_counter()
         results = hybrid_search(q, COLLECTION, top_k=20)
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        print(f"  {elapsed_ms:.1f}ms total | {len(results)} results")
         print(f"  {'chunk_id':<45} rrf_score")
         print(f"  {'-'*45} ---------")
         for r in results[:5]:
