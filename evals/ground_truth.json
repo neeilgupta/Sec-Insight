@@ -2,7 +2,7 @@
   {
     "id": "q001",
     "ticker": "AAPL",
-    "collection": "AAPL_10-K_2024-09-28",
+    "collection": "AAPL_10-K_2024-11-01",
     "question": "What was Apple's total net sales in fiscal year 2024?",
     "expected_answer": "$391.0 billion",
     "expected_source_section": "Net Sales",
@@ -11,7 +11,7 @@
   {
     "id": "q002",
     "ticker": "AAPL",
-    "collection": "AAPL_10-K_2024-09-28",
+    "collection": "AAPL_10-K_2024-11-01",
     "question": "What was Apple's gross margin percentage in fiscal 2024?",
     "expected_answer": "46.2%",
     "expected_source_section": "Gross Margin",
@@ -20,7 +20,7 @@
   {
     "id": "q003",
     "ticker": "AAPL",
-    "collection": "AAPL_10-K_2024-09-28",
+    "collection": "AAPL_10-K_2024-11-01",
     "question": "How much did Apple return to shareholders through share repurchases in fiscal 2024?",
     "expected_answer": "Approximately $94.9 billion in share repurchases plus $15.2 billion in dividends, totaling $110.0 billion returned to shareholders.",
     "expected_source_section": "Liquidity and Capital Resources",
@@ -29,7 +29,7 @@
   {
     "id": "q004",
     "ticker": "AAPL",
-    "collection": "AAPL_10-K_2024-09-28",
+    "collection": "AAPL_10-K_2024-11-01",
     "question": "What was Apple's iPhone net sales in fiscal 2024?",
     "expected_answer": "$201.0 billion",
     "expected_source_section": "Net Sales",
@@ -119,7 +119,7 @@
   {
     "id": "q014",
     "ticker": "AAPL",
-    "collection": "AAPL_10-K_2024-09-28",
+    "collection": "AAPL_10-K_2024-11-01",
     "question": "What are the main supply chain risk factors Apple discloses?",
     "expected_answer": "Apple relies on single-source or limited-source suppliers for some components, and concentrates manufacturing in Asia, creating exposure to geopolitical disruption, trade restrictions, and natural disasters.",
     "expected_source_section": "Risk Factors",
@@ -146,7 +146,7 @@
   {
     "id": "q017",
     "ticker": "AAPL",
-    "collection": "AAPL_10-K_2024-09-28",
+    "collection": "AAPL_10-K_2024-11-01",
     "question": "How does Apple's Services gross margin compare to its Products gross margin in fiscal 2024?",
     "expected_answer": "Services gross margin was approximately 74% while Products gross margin was approximately 37%, reflecting the higher-margin nature of the Services segment.",
     "expected_source_section": "Gross Margin",
@@ -164,7 +164,7 @@
   {
     "id": "q019",
     "ticker": "AAPL",
-    "collection": "AAPL_10-K_2024-09-28",
+    "collection": "AAPL_10-K_2024-11-01",
     "question": "Compare Apple's revenue growth rate to its gross margin improvement from 2023 to 2024.",
     "expected_answer": "Revenue grew 2% (from $383B to $391B) while gross margin percentage improved from 44.1% to 46.2%, meaning margin expanded faster than topline growth due to Services mix shift.",
     "expected_source_section": "Net Sales and Gross Margin",
