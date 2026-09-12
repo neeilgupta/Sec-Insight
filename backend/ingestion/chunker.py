@@ -340,12 +340,14 @@ def chunk_elements(
 
     for idx, element in enumerate(elements):
         el_type = element.get("type", "")
+        marker = section_markers.get(idx)
 
         if el_type in TABLE_TYPES:
             # Grab the caption before the flush empties prose_buffer
             caption = _extract_caption(prose_buffer[-1] if prose_buffer else None)
 
-            # Flush accumulated prose first
+            # Flush accumulated prose first, tagged with the section active
+            # before this element.
             new_chunks, chunk_index = _flush_prose(
                 prose_buffer, current_heading, current_item, current_title,
                 ticker, filing_type, filing_date, chunk_index
@@ -353,7 +355,14 @@ def chunk_elements(
             all_chunks.extend(new_chunks)
             prose_buffer = []
 
-            # Isolate table into its own parent
+            if marker is not None:
+                # Some filers wrap an Item heading in a <table> for layout,
+                # so Unstructured tags it Table instead of Title. Apply the
+                # section change before isolating whatever table content
+                # follows, instead of silently dropping the marker.
+                current_item, current_title = marker
+
+            # Isolate table into its own parent, under the now-current section
             new_chunks, chunk_index = _flush_table(
                 element, current_heading, current_item, current_title, caption,
                 ticker, filing_type, filing_date, chunk_index
@@ -361,7 +370,6 @@ def chunk_elements(
             all_chunks.extend(new_chunks)
             continue
 
-        marker = section_markers.get(idx)
         is_heading = el_type in HEADING_TYPES
 
         if is_heading or marker is not None:
