@@ -213,10 +213,13 @@ if __name__ == "__main__":
         },
     ]
 
-    chunks = chunk_elements(FIXTURE, ticker="AAPL", filing_type="10-K", filing_date="2024-09-28")
+    _FIXTURE_TICKER, _FIXTURE_FILING_TYPE, _FIXTURE_FILING_DATE = "FIXTURE", "10-K", "0000-00-00"
 
+    chunks = chunk_elements(
+        FIXTURE, ticker=_FIXTURE_TICKER, filing_type=_FIXTURE_FILING_TYPE, filing_date=_FIXTURE_FILING_DATE
+    )
     print(f"Chunked into {len(chunks)} chunks. Indexing...")
-    collection_name = index_chunks(chunks, "AAPL", "10-K", "2024-09-28")
+    collection_name = index_chunks(chunks, _FIXTURE_TICKER, _FIXTURE_FILING_TYPE, _FIXTURE_FILING_DATE)
     print(f"Indexed {len(chunks)} chunks into collection '{collection_name}'")
 
     print("\n--- parent_text spot-check (3 chunks) ---")
@@ -228,3 +231,6 @@ if __name__ == "__main__":
         print(f"  heading  : {section}")
         print(f"  parent   ({len(parent)} chars): {parent[:300]}")
     print("\nRoundtrip OK — all parent_text values are coherent paragraphs")
+
+    _chroma.delete_collection(name=collection_name)
+    print(f"\nCleaned up fixture collection '{collection_name}'")
