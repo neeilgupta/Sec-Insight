@@ -52,7 +52,7 @@ def rerank(
 
     Returns:
         List of dicts with keys: ``chunk_id``, ``text`` (parent text if
-        available, else child text), ``metadata``, ``rrf_score``,
+        available, else child text), ``child_text``, ``metadata``, ``rrf_score``,
         ``rerank_score``.  Sorted by ``rerank_score`` descending.
     """
     if not candidates:
@@ -87,6 +87,7 @@ def rerank(
             {
                 "chunk_id": c["chunk_id"],
                 "text": parent_text,
+                "child_text": c["text"],
                 "metadata": c["metadata"],
                 "rrf_score": c["rrf_score"],
                 "rerank_score": float(score),
