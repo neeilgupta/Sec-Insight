@@ -28,6 +28,8 @@ from fastapi.responses import StreamingResponse
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
+from backend import config
+from backend.catalog import list_collections
 from backend.retrieval.hybrid_search import hybrid_search
 from backend.retrieval.reranker import rerank
 
@@ -49,7 +51,7 @@ logging.getLogger("openai").setLevel(logging.WARNING)
 _openai = AsyncOpenAI()
 
 LLM_MODEL = "gpt-4o"
-CHROMA_PATH = "./chroma_db"
+CHROMA_PATH = config.CHROMA_PATH
 
 # ---------------------------------------------------------------------------
 # FastAPI app + CORS
@@ -222,8 +224,7 @@ async def _stream(
 def collections_endpoint() -> dict:
     """Return sorted list of all indexed Chroma collection names."""
     db = chromadb.PersistentClient(path=CHROMA_PATH)
-    names = sorted(col.name for col in db.list_collections())
-    return {"collections": names}
+    return {"collections": [c["name"] for c in list_collections(db)]}
 
 
 @app.post("/query")
