@@ -74,6 +74,7 @@ def cmd_search(args: argparse.Namespace) -> tuple[dict, int]:
         }, EXIT_NOT_INDEXED
 
     from backend.retrieval.hybrid_search import hybrid_search
+    from backend.retrieval.passages import distinct_parents
     from backend.retrieval.reranker import rerank
 
     candidates = hybrid_search(args.question, name, top_k=max(DEFAULT_CANDIDATES, 2 * args.k))
@@ -84,21 +85,14 @@ def cmd_search(args: argparse.Namespace) -> tuple[dict, int]:
             "hint": f"Run: ingest {args.ticker.upper()} {args.form.upper()}",
         }, EXIT_NOT_INDEXED
 
-    # Rerank every candidate, then keep the first k *distinct parents*:
-    # several child chunks often share one parent, and the agent should get
-    # k different passages rather than the same passage k times.
+    # Rerank every candidate, then keep the first k *distinct parents*.
     ranked = rerank(args.question, candidates, name, top_k=len(candidates))
     results: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for r in ranked:
+    for rank, r in enumerate(distinct_parents(ranked, args.k), 1):
         meta = r["metadata"]
-        parent_key = meta.get("parent_id") or r["text"]
-        if parent_key in seen:
-            continue
-        seen.add(parent_key)
         results.append(
             {
-                "rank": len(results) + 1,
+                "rank": rank,
                 "section": meta.get("heading") or meta.get("section_title") or "Unknown Section",
                 "section_item": meta.get("section_item") or None,
                 "rerank_score": round(r["rerank_score"], 4),
@@ -114,8 +108,6 @@ def cmd_search(args: argparse.Namespace) -> tuple[dict, int]:
                 },
             }
         )
-        if len(results) >= args.k:
-            break
 
     return {"collection": name, "query": args.question, "results": results}, EXIT_OK
 
