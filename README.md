@@ -1,12 +1,16 @@
 # SEC Insight
 
-> Conversational querying of SEC 10-K/10-Q filings with hybrid search, cross-encoder reranking, and source highlighting.
-
-16 companies indexed
+> A local-first research tool for SEC 10-K/10-Q filings: hybrid search, cross-encoder reranking, and answers grounded in cited filing sections.
 
 ## What it does
 
-Enter a stock ticker, ask questions about the company's SEC filing in plain English, and get grounded answers with source citations highlighted in the UI. Compare two companies side-by-side with an AI synthesis panel. Powered by hybrid BM25 + vector search, a cross-encoder reranker, and GPT-4o streaming.
+Give it a ticker. It pulls the filing from SEC EDGAR, parses it with tables intact, and indexes it on your machine. Then it retrieves the passages that answer your question. Retrieval runs locally (BM25 + vector search + cross-encoder reranking) and needs no API key.
+
+You can use it three ways:
+
+- **As an agent skill** (Claude Code, Codex, Cursor): your coding agent calls the CLI, gets the top passages back as JSON, and writes a cited answer. See [Use as an agent skill](#use-as-an-agent-skill).
+- **From the command line**: `python -m backend.cli search AAPL 10-K "main risk factors"`.
+- **Through the web app** (optional): a Vue UI with GPT-4o streaming answers, source highlighting, and side-by-side company comparison.
 
 ## Architecture
 
@@ -14,15 +18,15 @@ Enter a stock ticker, ask questions about the company's SEC filing in plain Engl
 graph LR
     A[SEC EDGAR] -->|HTML filing| B[Unstructured Parser]
     B -->|table-aware chunks| C[Recursive Chunker]
-    C -->|128-tok child chunks| D[OpenAI Embeddings]
+    C -->|child chunks| D[Embeddings: local bge-small or OpenAI]
     D --> E[(Chroma DB)]
     F[User Query] --> G[BM25 Index]
     F --> H[Vector Search]
     G --> I[RRF Merge k=60]
     H --> I
     I --> J[Cross-Encoder Reranker]
-    J -->|top-8 parent chunks| K[GPT-4o]
-    K -->|SSE stream| L[Vue 3 UI]
+    J -->|top-k parent chunks| K[CLI JSON → your agent]
+    J -->|top-8 parent chunks| M[GPT-4o → Vue 3 UI]
     E --> G
     E --> H
 ```
@@ -33,6 +37,7 @@ graph LR
 |---|---|
 | **Table-aware parsing** | Unstructured preserves balance sheet rows/columns; naive text splitters mangle them |
 | **Hybrid search** | BM25 + vector search merged with Reciprocal Rank Fusion (k=60) |
+| **Local-first embeddings** | `BAAI/bge-small-en-v1.5` by default, no API key; OpenAI `text-embedding-3-small` optional. Each collection records its embedder, so query and index vectors always come from the same model |
 | **Cross-encoder reranking** | ms-marco-MiniLM-L-6-v2 re-scores top-20 candidates |
 | **Small-to-big retrieval** | Embed 512-token child chunks, feed 2048-token parent chunks to LLM |
 | **Section-aware boost** | Detects section-targeting queries (risk factors, MD&A) and injects matching chunks |
@@ -58,14 +63,49 @@ Run `python evals/benchmark.py` to reproduce. Three configs evaluated against 20
 | Layer | Technology |
 |---|---|
 | Backend | FastAPI · Python 3.11 · Chroma · sentence-transformers |
-| LLM | GPT-4o (streaming SSE) |
-| Embeddings | text-embedding-3-small |
+| CLI / agent skill | `python -m backend.cli` · SKILL.md bundle |
+| LLM (web app only) | GPT-4o (streaming SSE) |
+| Embeddings | BAAI/bge-small-en-v1.5 (local, default) · text-embedding-3-small (optional) |
 | Parsing | Unstructured |
 | Frontend | Vue 3 · Vite · TypeScript |
 | Evals | RAGAS · LLM-as-a-judge (GPT-4o) |
-| Deploy | Railway (backend) · Vercel (frontend) · Docker |
+| Self-hosting | Docker (optional) |
 
-## Running locally
+## Use as an agent skill
+
+The `skill/` folder plus the CLI form an [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills) (`SKILL.md` format). Build the self-contained bundle:
+
+```bash
+python scripts/build_skill.py
+# -> dist/sec-insight/  and  dist/sec-insight.zip
+```
+
+The bundle holds `SKILL.md`, `scripts/setup.sh`, `scripts/run.sh`, a slim `requirements.txt` (no FastAPI, OpenAI, RAGAS, or pytest), and only the `backend/` modules the CLI needs. To install it, copy `dist/sec-insight/` into your agent's skills directory, e.g. `~/.claude/skills/sec-insight/` for Claude Code. The agent then:
+
+1. Runs `scripts/setup.sh` once. This creates `~/.sec-insight/venv` and pre-downloads the models.
+2. Asks you for a name + email for SEC EDGAR's required User-Agent and saves it with `run.sh config "Name email"`.
+3. Runs `run.sh list` and ingests the filing if it's missing (`run.sh ingest NVDA 10-K`).
+4. Runs `run.sh search NVDA 10-K "export control risks" --k 6`, and answers **only** from the returned passages, citing section names.
+
+Indexed filings live in `~/.sec-insight/chroma_db` (override with `SEC_INSIGHT_HOME`). They're kept apart from the repo's `./chroma_db` and survive skill updates.
+
+## Command line
+
+```bash
+python -m backend.cli list                                   # indexed filings + embedder
+python -m backend.cli ingest AAPL 10-K [--index 1] [--backend local|openai]
+python -m backend.cli search AAPL 10-K "What are Apple's main risk factors?" --k 8
+```
+
+Every command prints one JSON document to stdout; logs go to stderr. `search` returns the top `k` *distinct* parent passages, each with `section`, `section_item`, `rerank_score`, `rrf_score`, `text`, and `source` (ticker, form, filing date, collection, chunk id). It makes no LLM call. Exit code 2 means the ticker/form isn't indexed yet.
+
+### Embedding backends
+
+`EMBEDDING_BACKEND` picks the embedder for **new** collections: `local` (default, `BAAI/bge-small-en-v1.5`, 384-d) or `openai` (`text-embedding-3-small`, 1536-d, needs `OPENAI_API_KEY`). The choice is written into the collection's metadata. At query time the embedder is read back from the collection rather than from the setting, so a query can never be embedded by a different model than the index. Collections built before this tagging existed are treated as `openai`. `scripts/reingest_all.py` pins `openai` so the eval index keeps its embedder.
+
+## Running the web app locally
+
+The web app adds GPT-4o answers on top of the same retrieval and needs `OPENAI_API_KEY`.
 
 ```bash
 # Clone
@@ -76,10 +116,10 @@ cd sec-insight
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# Add OPENAI_API_KEY and SEC_USER_AGENT to .env
+# Set SEC_USER_AGENT (and OPENAI_API_KEY for the web app / evals) in .env
 
 # Ingest a filing
-python -m backend.ingestion.pipeline AAPL 10-K
+python -m backend.cli ingest AAPL 10-K
 
 # Start API
 uvicorn backend.api.query:app --reload
@@ -102,13 +142,10 @@ python evals/llm_judge.py --output evals/judge_results.json
 python evals/benchmark.py --output evals/benchmark_results.json
 ```
 
-## Deploy
+## Self-hosting the web app (optional)
 
 ```bash
-# Local Docker
-docker compose up
-
-# Backend → Railway (auto-detects Dockerfile)
-# Frontend → Vercel (Root: frontend, Build: npm run build, Output: dist)
-# Set VITE_API_BASE in Vercel to your Railway URL
+docker compose up    # backend on :8000, mounts ./chroma_db
 ```
+
+The frontend reads `VITE_API_BASE` for the backend URL. Hosted deployment isn't the focus of this project: it's built to run on your own machine.

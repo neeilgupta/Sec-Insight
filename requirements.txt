@@ -7,6 +7,7 @@ fastapi
 uvicorn
 rank-bm25
 sentence-transformers
+unstructured
 pytest
 pytest-asyncio
 instructor==1.15.1
