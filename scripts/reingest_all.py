@@ -49,48 +49,56 @@ from backend import config  # noqa: E402
 CHROMA_PATH = config.CHROMA_PATH  # same DB the indexer writes to
 MIN_CHUNKS = 50
 
-# (ticker, recency index) for every collection the corpus should contain.
-TARGETS: list[tuple[str, int]] = [
-    ("AAPL", 0),
-    ("AAPL", 1),
-    ("AMZN", 0),
-    ("GOOGL", 0),
-    ("JPM", 0),
-    ("LLY", 0),
-    ("MA", 0),
-    ("META", 0),
-    ("MSFT", 0),
-    ("MSFT", 1),
-    ("NFLX", 0),
-    ("NVDA", 0),
-    ("TSLA", 0),
-    ("V", 0),
-    ("WMT", 0),
-    ("XOM", 0),
+# (ticker, filing date) for every collection the corpus should contain. Pinned by
+# date because recency indexes shift when a company files a newer 10-K, and
+# _reconcile deletes any collection that is no longer a target.
+TARGETS: list[tuple[str, str]] = [
+    ("AAPL", "2024-11-01"),
+    ("AAPL", "2025-10-31"),
+    ("AMZN", "2026-02-06"),
+    ("GOOGL", "2026-02-05"),
+    ("JPM", "2026-02-13"),
+    ("LLY", "2026-02-12"),
+    ("MA", "2026-02-11"),
+    ("META", "2026-01-29"),
+    ("MSFT", "2025-07-30"),
+    ("MSFT", "2026-07-29"),
+    ("NFLX", "2026-01-23"),
+    ("NVDA", "2026-02-25"),
+    ("TSLA", "2026-01-29"),
+    ("V", "2025-11-06"),
+    ("WMT", "2026-03-13"),
+    ("XOM", "2026-02-18"),
 ]
+MAX_INDEX = 4  # how far back preflight searches for a target date
 
 
 async def _preflight(user_agent: str) -> dict[tuple[str, int], str]:
-    """Resolve every target to its collection name. Aborts on any failure."""
+    """Resolve every target date to (ticker, index) -> collection name. Aborts on any failure."""
     from backend.ingestion.edgar_fetcher import get_filing_info
 
     resolved: dict[tuple[str, int], str] = {}
-    failures: list[tuple[str, int, Exception]] = []
+    failures: list[tuple[str, str, Exception]] = []
 
-    for ticker, index in TARGETS:
+    for ticker, filing_date in TARGETS:
         try:
-            filing = await get_filing_info(ticker, "10-K", user_agent, index=index)
-            resolved[(ticker, index)] = f"{ticker}_10-K_{filing.filing_date}"
+            for index in range(MAX_INDEX + 1):
+                filing = await get_filing_info(ticker, "10-K", user_agent, index=index)
+                if filing.filing_date == filing_date:
+                    resolved[(ticker, index)] = f"{ticker}_10-K_{filing_date}"
+                    break
+            else:
+                raise ValueError(f"not found at indexes 0-{MAX_INDEX}")
         except Exception as exc:
-            failures.append((ticker, index, exc))
+            failures.append((ticker, filing_date, exc))
 
     logger.info("Preflight — resolved targets:")
     for (ticker, index), name in resolved.items():
         logger.info("  %-6s index=%d  →  %s", ticker, index, name)
 
     if failures:
-        for ticker, index, exc in failures:
-            logger.error("PREFLIGHT FAILED: %s index=%d: %s", ticker, index, exc)
+        for ticker, filing_date, exc in failures:
+            logger.error("PREFLIGHT FAILED: %s filed %s: %s", ticker, filing_date, exc)
         logger.error("Aborting before any embedding call — %d target(s) unresolved.", len(failures))
         sys.exit(1)
 
