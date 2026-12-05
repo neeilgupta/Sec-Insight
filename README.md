@@ -40,7 +40,7 @@ graph LR
 | **Local-first embeddings** | `BAAI/bge-small-en-v1.5` by default, no API key; OpenAI `text-embedding-3-small` optional. Each collection records its embedder, so query and index vectors always come from the same model |
 | **Cross-encoder reranking** | ms-marco-MiniLM-L-6-v2 re-scores top-20 candidates |
 | **Small-to-big retrieval** | Embed 512-token child chunks, feed 2048-token parent chunks to LLM |
-| **Section-aware boost** | Detects section-targeting queries (risk factors, MD&A) and injects matching chunks |
+| **Section-aware boost** | Detects section-targeting queries (risk factors, MD&A); currently inactive on parsed 10-Ks (chunk headings are empty, see Benchmark results) |
 | **Source highlighting** | UI shows the exact paragraph the answer came from with rerank scores |
 | **Structured output** | `/structured_query` endpoint returns typed JSON (Instructor + Pydantic) |
 | **RAGAS eval harness** | Faithfulness + context precision over 30 ground-truth Q&A pairs |
