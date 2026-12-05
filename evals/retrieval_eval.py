@@ -3,7 +3,7 @@
 A passage is relevant if its parent text contains one of the question's
 ``evidence`` strings (verbatim from the filing) after normalization.
 
-    python evals/retrieval_eval.py check-labels
+    python evals/retrieval_eval.py check-labels [--gt FILE]
     python evals/retrieval_eval.py run --label openai --out FILE
     python evals/retrieval_eval.py run --label local --chroma-path DIR --out FILE
     python evals/retrieval_eval.py table FILE...
@@ -222,7 +222,7 @@ def _cmd_check_labels(args) -> int:
         metas = catalog._client().get_collection(name=name).get(include=["metadatas", "documents"])
         return [m.get("parent_text") or d for m, d in zip(metas["metadatas"], metas["documents"])]
 
-    report = check_labels(json.loads(GROUND_TRUTH.read_text()), texts_for)
+    report = check_labels(json.loads(Path(args.gt).read_text()), texts_for)
     for r in report:
         extra = f"  MISSING {r['missing']}" if r["missing"] else ""
         print(f"{r['id']}  parents={r['parents']}{extra}")
@@ -262,11 +262,12 @@ def _cmd_run(args) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
     c = sub.add_parser("check-labels")
     c.add_argument("--chroma-path")
+    c.add_argument("--gt", default=str(GROUND_TRUTH))
     c.set_defaults(func=_cmd_check_labels)
     r = sub.add_parser("run")
     r.add_argument("--label", required=True, choices=["openai", "local"])
@@ -277,7 +278,11 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("table")
     t.add_argument("files", nargs="+")
     t.set_defaults(func=lambda a: print(render_table(a.files)) or 0)
-    args = p.parse_args(argv)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     return args.func(args)
 
 

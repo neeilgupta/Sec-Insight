@@ -1,0 +1,235 @@
+[
+  {
+    "id": "h01",
+    "ticker": "AMZN",
+    "collection": "AMZN_10-K_2026-02-06",
+    "question": "What were Amazon's total net sales in 2025?",
+    "expected_answer": "$716.9 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "716,924",
+      "$716.9 billion"
+    ]
+  },
+  {
+    "id": "h02",
+    "ticker": "AMZN",
+    "collection": "AMZN_10-K_2026-02-06",
+    "question": "What was AWS segment operating income in 2025?",
+    "expected_answer": "$45.6 billion",
+    "expected_source_section": "Operating Income",
+    "category": "table",
+    "evidence": [
+      "45,606",
+      "$45.6 billion"
+    ]
+  },
+  {
+    "id": "h03",
+    "ticker": "AMZN",
+    "collection": "AMZN_10-K_2026-02-06",
+    "question": "What risks does Amazon describe about its international operations?",
+    "expected_answer": "International operations expose Amazon to a number of risks",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "our international operations expose us to a number of risks"
+    ]
+  },
+  {
+    "id": "h04",
+    "ticker": "LLY",
+    "collection": "LLY_10-K_2026-02-12",
+    "question": "What was Eli Lilly's total revenue in 2025?",
+    "expected_answer": "$65.2 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "65,179",
+      "$65.2 billion"
+    ]
+  },
+  {
+    "id": "h05",
+    "ticker": "LLY",
+    "collection": "LLY_10-K_2026-02-12",
+    "question": "How much revenue did Mounjaro generate in 2025?",
+    "expected_answer": "$22,965 million",
+    "expected_source_section": "Revenue by Product",
+    "category": "table",
+    "evidence": [
+      "22,965",
+      "$23.0 billion"
+    ]
+  },
+  {
+    "id": "h06",
+    "ticker": "LLY",
+    "collection": "LLY_10-K_2026-02-12",
+    "question": "What does Lilly say about the risks of losing patent protection and exclusivity?",
+    "expected_answer": "Loss of protection causes rapid and severe revenue declines",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "the loss of effective intellectual property protection for certain of our products has resulted",
+      "loss of effective patent protection for pharmaceuticals can result in the loss of effective market exclusivity",
+      "loss of exclusivity typically results in the entry of one or more generic competitors"
+    ]
+  },
+  {
+    "id": "h07",
+    "ticker": "MA",
+    "collection": "MA_10-K_2026-02-11",
+    "question": "What were Mastercard's net revenues in 2025?",
+    "expected_answer": "$32.8 billion",
+    "expected_source_section": "Financial Results",
+    "category": "numeric",
+    "evidence": [
+      "32,791",
+      "$32.8 billion",
+      "$32.8b"
+    ]
+  },
+  {
+    "id": "h08",
+    "ticker": "MA",
+    "collection": "MA_10-K_2026-02-11",
+    "question": "What was Mastercard's effective income tax rate in 2025?",
+    "expected_answer": "19.4%",
+    "expected_source_section": "Income Taxes",
+    "category": "note",
+    "evidence": [
+      "effective income tax rate 19.4 %",
+      "effective income tax rates for the years ended december 31, 2025 and 2024 were 19.4%"
+    ]
+  },
+  {
+    "id": "h09",
+    "ticker": "MA",
+    "collection": "MA_10-K_2026-02-11",
+    "question": "How does Mastercard describe the risk of regulation of interchange fees?",
+    "expected_answer": "Increased interchange activity could adversely affect the business",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "increased activity with respect to interchange rates could have an adverse impact on our business",
+      "are seeking interchange rate reductions through legislation, regulation and litigation"
+    ]
+  },
+  {
+    "id": "h10",
+    "ticker": "TSLA",
+    "collection": "TSLA_10-K_2026-01-29",
+    "question": "What were Tesla's total revenues in 2025?",
+    "expected_answer": "$94.8 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "94,827",
+      "$94.83 billion",
+      "$94.8 billion"
+    ]
+  },
+  {
+    "id": "h11",
+    "ticker": "TSLA",
+    "collection": "TSLA_10-K_2026-01-29",
+    "question": "How many vehicles did Tesla deliver in 2025?",
+    "expected_answer": "Approximately 1.64 million",
+    "expected_source_section": "Overview",
+    "category": "numeric",
+    "evidence": [
+      "delivered approximately 1.64 million consumer vehicles"
+    ]
+  },
+  {
+    "id": "h12",
+    "ticker": "TSLA",
+    "collection": "TSLA_10-K_2026-01-29",
+    "question": "What risks does Tesla describe related to its dependence on Elon Musk?",
+    "expected_answer": "Highly dependent on Musk's services",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "we are highly dependent on the services of elon musk"
+    ]
+  },
+  {
+    "id": "h13",
+    "ticker": "V",
+    "collection": "V_10-K_2025-11-06",
+    "question": "What were Visa's net revenues in fiscal 2025?",
+    "expected_answer": "$40.0 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "net revenue $ 40,000",
+      "$40.0 billion"
+    ]
+  },
+  {
+    "id": "h14",
+    "ticker": "V",
+    "collection": "V_10-K_2025-11-06",
+    "question": "What was Visa's total payments volume in fiscal 2025?",
+    "expected_answer": "$13,894 billion nominal (12 months ended June 30, 2025)",
+    "expected_source_section": "Payments Volume",
+    "category": "table",
+    "evidence": [
+      "13,894"
+    ]
+  },
+  {
+    "id": "h15",
+    "ticker": "V",
+    "collection": "V_10-K_2025-11-06",
+    "question": "How does Visa describe the U.S. interchange multidistrict litigation?",
+    "expected_answer": "Merchant complaints consolidated in MDL 1720, with additional accruals",
+    "expected_source_section": "Legal Matters",
+    "category": "prose",
+    "evidence": [
+      "a series of complaints (the majority of which were styled as class actions) were filed in u.s. federal district courts by merchants",
+      "additional accruals of $2.2 billion to address claims associated with the interchange multidistrict litigation"
+    ]
+  },
+  {
+    "id": "h16",
+    "ticker": "WMT",
+    "collection": "WMT_10-K_2026-03-13",
+    "question": "What were Walmart's total revenues in fiscal 2026?",
+    "expected_answer": "$713.2 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "713,163",
+      "$713.2 billion"
+    ]
+  },
+  {
+    "id": "h17",
+    "ticker": "WMT",
+    "collection": "WMT_10-K_2026-03-13",
+    "question": "What were Walmart International's net sales in fiscal 2026?",
+    "expected_answer": "$130.4 billion",
+    "expected_source_section": "Segment Results",
+    "category": "table",
+    "evidence": [
+      "$130.4 billion",
+      "130,4"
+    ]
+  },
+  {
+    "id": "h18",
+    "ticker": "WMT",
+    "collection": "WMT_10-K_2026-03-13",
+    "question": "What risks does Walmart describe related to cybersecurity and data breaches?",
+    "expected_answer": "Compromise of information systems could harm reputation and results",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "any compromise of our information systems or of those of businesses with which we interact",
+      "any failure to maintain the privacy or security of the information relating to our company"
+    ]
+  }
+]

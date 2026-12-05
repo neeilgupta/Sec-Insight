@@ -1,6 +1,7 @@
 """Retrieval eval core, on fake data: no Chroma, no models, no network."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -152,3 +153,9 @@ def test_check_labels_reports_missing_strings():
 def test_recorded_path_hides_where_a_scratch_index_lives():
     assert rv.recorded_path(str(rv.REPO_CHROMA)) == "./chroma_db"
     assert rv.recorded_path("/some/private/dir/chroma_local") == "<scratch>/chroma_local"
+
+
+@pytest.mark.parametrize("argv, expected", [([], "ground_truth.json"), (["--gt", "x/heldout.json"], "heldout.json")])
+def test_check_labels_gt_flag(argv, expected):
+    args = rv.build_parser().parse_args(["check-labels", *argv])
+    assert Path(args.gt).name == expected
