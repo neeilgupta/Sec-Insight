@@ -84,6 +84,21 @@ python evals/retrieval_eval.py run --label local --chroma-path /tmp/chroma_local
 python evals/retrieval_eval.py table openai.json local.json
 ```
 
+### Token cost
+
+`search` returns whole parent passages, which is a lot of text for an agent to read. Output cutoffs were tuned on the 30 questions above and then run once on 18 new questions about 6 companies not used for tuning (`evals/heldout.json`). Run 2026-12-05 with `evals/retrieval_eval.py` (`dump`, `sweep`, `report`); results are in `evals/results/tokens_tune_2026-12-05.json` and `evals/results/tokens_test_2026-12-05.json`. The cutoff setting is `--text child --min-score 0 --max-gap 6 --max-chars 12000` at k=8.
+
+| Questions | Embedder | Setting | Answer returned (95% CI) | Mean chars | Mean tokens (o200k) |
+|---|---|---|---|---|---|
+| held-out (18) | openai | default | 94% [83–100] | 38,105 | 7,138 |
+| held-out (18) | openai | cutoffs | 83% [67–100] | 8,410 | 1,748 |
+| held-out (18) | local | default | 100% [100–100] | 36,975 | 6,965 |
+| held-out (18) | local | cutoffs | 83% [67–100] | 8,817 | 1,830 |
+
+**The cutoffs are not the default.** They cut text by about three quarters but lost 2 (openai) and 3 (local) of the 18 held-out answers, with no gains. The limit set before the run was 1. On the tuning questions they had lost only 1 with each embedder, so the tuning result did not carry over. The causes of the held-out losses: the answer was in the parent passage but not in the chunks returned, in a chunk below the score floor, or past the character budget. Child-chunk matching can also miss evidence that straddles a chunk boundary. Token counts cover passage text, not the JSON around it.
+
+The flags are available for callers who prefer the smaller output. `omitted` in the response counts the passages the cutoffs dropped.
+
 ### Answer quality (LLM judge, not yet run)
 
 Run `python evals/benchmark.py` to reproduce. Three configs evaluated against 30 ground-truth Q&A pairs (numeric, prose, table, cross-section, comparison categories).

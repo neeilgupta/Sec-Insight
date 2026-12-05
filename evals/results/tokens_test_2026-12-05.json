@@ -1,0 +1,283 @@
+{
+ "date": "2026-12-05",
+ "git_sha": "c4ce51a990b0a6d90bdba91240026ffa697d4dcb",
+ "git_dirty": false,
+ "gt": "heldout.json",
+ "n": 18,
+ "dumps": {
+  "openai": {
+   "git_sha": "c4ce51a990b0a6d90bdba91240026ffa697d4dcb",
+   "git_dirty": false,
+   "chroma_path": "./chroma_db"
+  },
+  "local": {
+   "git_sha": "c4ce51a990b0a6d90bdba91240026ffa697d4dcb",
+   "git_dirty": false,
+   "chroma_path": "<scratch>/chroma_local"
+  }
+ },
+ "config": {
+  "k": 8,
+  "text": "child",
+  "max_gap": 6,
+  "min_score": 0,
+  "max_chars": 12000
+ },
+ "results": {
+  "openai": {
+   "baseline": {
+    "config": {
+     "k": 8,
+     "text": "parent",
+     "max_gap": null,
+     "min_score": null,
+     "max_chars": null
+    },
+    "hits": [
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "hit_rate": 0.9444444444444444,
+    "chars": [
+     29703,
+     21781,
+     65815,
+     34940,
+     15391,
+     77042,
+     6003,
+     10722,
+     39834,
+     38015,
+     63894,
+     73675,
+     34541,
+     34932,
+     52419,
+     9461,
+     6639,
+     71077
+    ],
+    "mean_chars": 38104.666666666664,
+    "p90_chars": 73675,
+    "max_chars_returned": 77042,
+    "mean_tokens": 7137.5,
+    "hit_rate_ci": [
+     0.8333333333333334,
+     1.0
+    ]
+   },
+   "chosen": {
+    "config": {
+     "k": 8,
+     "text": "child",
+     "max_gap": 6,
+     "min_score": 0,
+     "max_chars": 12000
+    },
+    "hits": [
+     true,
+     true,
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "hit_rate": 0.8333333333333334,
+    "chars": [
+     11403,
+     8977,
+     8170,
+     8379,
+     5508,
+     2795,
+     2518,
+     8388,
+     11834,
+     10706,
+     5086,
+     10836,
+     9854,
+     11381,
+     11601,
+     6614,
+     6414,
+     10925
+    ],
+    "mean_chars": 8410.5,
+    "p90_chars": 11601,
+    "max_chars_returned": 11834,
+    "mean_tokens": 1747.6666666666667,
+    "hit_rate_ci": [
+     0.6666666666666666,
+     1.0
+    ]
+   },
+   "paired": {
+    "wins": 0,
+    "losses": 2,
+    "ties": 16
+   },
+   "lost_ids": [
+    "h03",
+    "h09"
+   ]
+  },
+  "local": {
+   "baseline": {
+    "config": {
+     "k": 8,
+     "text": "parent",
+     "max_gap": null,
+     "min_score": null,
+     "max_chars": null
+    },
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "hit_rate": 1.0,
+    "chars": [
+     26610,
+     21781,
+     65815,
+     22636,
+     15391,
+     81050,
+     10595,
+     13760,
+     42243,
+     38015,
+     64081,
+     68623,
+     35025,
+     24343,
+     43224,
+     10237,
+     6639,
+     75475
+    ],
+    "mean_chars": 36974.61111111111,
+    "p90_chars": 75475,
+    "max_chars_returned": 81050,
+    "mean_tokens": 6964.611111111111,
+    "hit_rate_ci": [
+     1.0,
+     1.0
+    ]
+   },
+   "chosen": {
+    "config": {
+     "k": 8,
+     "text": "child",
+     "max_gap": 6,
+     "min_score": 0,
+     "max_chars": 12000
+    },
+    "hits": [
+     true,
+     true,
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "hit_rate": 0.8333333333333334,
+    "chars": [
+     11403,
+     8977,
+     8170,
+     8379,
+     5508,
+     2795,
+     4427,
+     8388,
+     11834,
+     10706,
+     7818,
+     10836,
+     11374,
+     11769,
+     11601,
+     7390,
+     6414,
+     10925
+    ],
+    "mean_chars": 8817.444444444445,
+    "p90_chars": 11769,
+    "max_chars_returned": 11834,
+    "mean_tokens": 1830.0555555555557,
+    "hit_rate_ci": [
+     0.6666666666666666,
+     1.0
+    ]
+   },
+   "paired": {
+    "wins": 0,
+    "losses": 3,
+    "ties": 15
+   },
+   "lost_ids": [
+    "h03",
+    "h04",
+    "h09"
+   ]
+  }
+ }
+}
