@@ -74,7 +74,7 @@ def cmd_search(args: argparse.Namespace) -> tuple[dict, int]:
         }, EXIT_NOT_INDEXED
 
     from backend.retrieval.hybrid_search import hybrid_search
-    from backend.retrieval.passages import distinct_parents
+    from backend.retrieval.passages import select_passages
     from backend.retrieval.reranker import rerank
 
     candidates = hybrid_search(args.question, name, top_k=max(DEFAULT_CANDIDATES, 2 * args.k))
@@ -85,10 +85,18 @@ def cmd_search(args: argparse.Namespace) -> tuple[dict, int]:
             "hint": f"Run: ingest {args.ticker.upper()} {args.form.upper()}",
         }, EXIT_NOT_INDEXED
 
-    # Rerank every candidate, then keep the first k *distinct parents*.
+    # Rerank every candidate, then keep up to k distinct passages within the cutoffs.
     ranked = rerank(args.question, candidates, name, top_k=len(candidates))
     results: list[dict[str, Any]] = []
-    for rank, r in enumerate(distinct_parents(ranked, args.k), 1):
+    kept, omitted = select_passages(
+        ranked,
+        args.k,
+        text=args.text,
+        min_score=args.min_score,
+        max_gap=args.max_gap,
+        max_chars=args.max_chars,
+    )
+    for rank, r in enumerate(kept, 1):
         meta = r["metadata"]
         results.append(
             {
@@ -109,7 +117,12 @@ def cmd_search(args: argparse.Namespace) -> tuple[dict, int]:
             }
         )
 
-    return {"collection": name, "query": args.question, "results": results}, EXIT_OK
+    return {
+        "collection": name,
+        "query": args.question,
+        "omitted": omitted,
+        "results": results,
+    }, EXIT_OK
 
 
 def _count(name: str) -> int | None:
@@ -149,6 +162,12 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("form", type=_form)
     ps.add_argument("question")
     ps.add_argument("--k", type=int, default=8, help="Passages to return (default 8)")
+    ps.add_argument("--text", choices=["parent", "child"], default="parent",
+                    help="Return the whole parent passage or only the matched chunk")
+    ps.add_argument("--min-score", type=float, default=None, help="Drop rerank scores below this")
+    ps.add_argument("--max-gap", type=float, default=None,
+                    help="Drop passages scoring this far below the best one")
+    ps.add_argument("--max-chars", type=int, default=None, help="Character budget for passage text")
     ps.add_argument("--collection", default=None, help="Pin an exact collection name")
     ps.set_defaults(func=cmd_search)
     return p

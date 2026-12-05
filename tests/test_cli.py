@@ -210,3 +210,28 @@ def test_unexpected_error_is_reported_as_json(db, monkeypatch, capsys):
 def test_rejects_bad_form():
     with pytest.raises(SystemExit):
         cli.main(["search", "AAPL", "8-K", "q"])
+
+
+def test_search_reports_nothing_omitted_by_default(db, monkeypatch, capsys):
+    _make(db, "AAPL_10-K_2025-10-31")
+    _stub_retrieval(monkeypatch, [_hit("c1", "p1", 5.0), _hit("c2", "p2", -4.0)])
+    _, out = _run(capsys, "search", "AAPL", "10-K", "q")
+    assert out["omitted"] == 0 and len(out["results"]) == 2
+
+
+@pytest.mark.parametrize("flags", [["--min-score", "0"], ["--max-gap", "2"], ["--max-chars", "20"]])
+def test_search_cutoff_flags_drop_passages_and_count_them(db, monkeypatch, capsys, flags):
+    _make(db, "AAPL_10-K_2025-10-31")
+    _stub_retrieval(monkeypatch, [_hit("c1", "p1", 5.0), _hit("c2", "p2", -4.0)])
+    code, out = _run(capsys, "search", "AAPL", "10-K", "q", *flags)
+    assert code == 0 and out["omitted"] == 1
+    assert [r["source"]["chunk_id"] for r in out["results"]] == ["c1"]
+
+
+def test_search_text_child_returns_matched_chunks(db, monkeypatch, capsys):
+    _make(db, "AAPL_10-K_2025-10-31")
+    ranked = [{**_hit("c1", "p1", 5.0), "child_text": "child one"},
+              {**_hit("c2", "p1", 4.0), "child_text": "child two"}]
+    _stub_retrieval(monkeypatch, ranked)
+    _, out = _run(capsys, "search", "AAPL", "10-K", "q", "--text", "child")
+    assert [r["text"] for r in out["results"]] == ["child one", "child two"]
