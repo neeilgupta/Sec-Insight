@@ -8,6 +8,12 @@ A passage is relevant if its parent text contains one of the question's
     python evals/retrieval_eval.py run --label local --chroma-path DIR --out FILE
     python evals/retrieval_eval.py table FILE...
 
+Token cost (cutoffs tuned on one question set, reported on another):
+
+    python evals/retrieval_eval.py dump --label openai --gt FILE --out CACHE
+    python evals/retrieval_eval.py sweep --cache CACHE... --gt FILE --out FILE
+    python evals/retrieval_eval.py report --cache CACHE... --gt FILE --tune FILE --out FILE
+
 ``backend`` is imported lazily: SEC_INSIGHT_CHROMA_PATH is read at import time,
 so it has to be set first.
 """
@@ -16,7 +22,9 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import itertools
 import json
+import math
 import os
 import random
 import subprocess
@@ -203,6 +211,159 @@ def recorded_path(path: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Token cost: sweep output cutoffs over cached rerank results
+# ---------------------------------------------------------------------------
+
+GRID = {
+    "k": (1, 2, 3, 4, 5, 6, 8),
+    "text": ("parent", "child"),
+    "max_gap": (None, 2, 3, 4, 6),
+    "min_score": (None, 0, -2),
+    "max_chars": (None, 4000, 8000, 12000, 16000),
+}
+BASELINE = {"k": 8, "text": "parent", "max_gap": None, "min_score": None, "max_chars": None}
+MAX_LOST = 1  # tuning questions a config may lose against BASELINE
+
+
+def default_grid() -> list[dict]:
+    return [dict(zip(GRID, values)) for values in itertools.product(*GRID.values())]
+
+
+def dump(questions, search_fn, rerank_fn) -> dict:
+    """Every reranked candidate per question, from the CLI's candidate pool."""
+    out = {}
+    for q in questions:
+        candidates = search_fn(q["question"], q["collection"], top_k=RERANK_POOL)
+        if not candidates:
+            raise RuntimeError(f"No candidates from collection {q['collection']!r}; is it indexed?")
+        ranked = rerank_fn(q["question"], candidates, q["collection"], top_k=len(candidates))
+        out[q["id"]] = [
+            {
+                "chunk_id": h["chunk_id"],
+                "parent_id": h["metadata"].get("parent_id"),
+                "child_text": h["child_text"],
+                "text": h["text"],
+                "rerank_score": h["rerank_score"],
+            }
+            for h in ranked
+        ]
+    return out
+
+
+def sweep(cache, questions, grid, count_tokens=None) -> list[dict]:
+    """One row per config: which questions it answers and how much text it returns."""
+    from backend.retrieval.passages import select_passages
+
+    relevant: dict[tuple[str, str], bool] = {}
+    tokens: dict[str, int] = {}
+    pools = {
+        q["id"]: [
+            {**c, "metadata": {"parent_id": c["parent_id"]}} for c in cache["questions"][q["id"]]
+        ]
+        for q in questions
+    }
+    rows = []
+    for config in grid:
+        hits, chars, toks = [], [], []
+        cut = {key: v for key, v in config.items() if key != "k"}
+        for q in questions:
+            kept, _ = select_passages(pools[q["id"]], config["k"], **cut)
+            texts = [h["text"] for h in kept]
+            hit = False
+            for t in texts:
+                if (q["id"], t) not in relevant:
+                    relevant[q["id"], t] = is_relevant(t, q["evidence"])
+                hit = hit or relevant[q["id"], t]
+            hits.append(hit)
+            chars.append(sum(map(len, texts)))
+            if count_tokens:
+                for t in texts:
+                    if t not in tokens:
+                        tokens[t] = count_tokens(t)
+                toks.append(sum(tokens[t] for t in texts))
+        ordered = sorted(chars)
+        row = {
+            "config": config,
+            "hits": hits,
+            "hit_rate": sum(hits) / len(hits),
+            "chars": chars,
+            "mean_chars": sum(chars) / len(chars),
+            "p90_chars": ordered[math.ceil(0.9 * len(ordered)) - 1],  # nearest rank
+            "max_chars_returned": ordered[-1],
+        }
+        if count_tokens:
+            row["mean_tokens"] = sum(toks) / len(toks)
+        rows.append(row)
+    return rows
+
+
+def _active_knobs(config: dict) -> int:
+    cutoffs = sum(config[key] is not None for key in ("max_gap", "min_score", "max_chars"))
+    return cutoffs + (config["text"] != "parent")
+
+
+def combine(rows_by_label: dict[str, list[dict]]) -> list[dict]:
+    """Per config, across embedders: questions lost vs BASELINE, mean chars and hit rate."""
+    out = []
+    n = len(rows_by_label)
+    bases = {
+        label: next(r for r in rows if r["config"] == BASELINE)
+        for label, rows in rows_by_label.items()
+    }
+    for group in zip(*rows_by_label.values()):
+        by_label = dict(zip(rows_by_label, group))
+        out.append(
+            {
+                "config": group[0]["config"],
+                "lost": {
+                    label: sum(b and not h for b, h in zip(bases[label]["hits"], r["hits"]))
+                    for label, r in by_label.items()
+                },
+                "mean_chars": sum(r["mean_chars"] for r in group) / n,
+                "hit_rate": sum(r["hit_rate"] for r in group) / n,
+            }
+        )
+    return out
+
+
+def choose(rows_by_label: dict[str, list[dict]]) -> dict:
+    """The selection rule: cheapest config losing at most MAX_LOST on every embedder.
+
+    Ties go to fewer active knobs, then the smaller k.
+    """
+    ok = [p for p in combine(rows_by_label) if max(p["lost"].values()) <= MAX_LOST]
+    return min(ok, key=lambda p: (p["mean_chars"], _active_knobs(p["config"]), p["config"]["k"]))
+
+
+def pareto(points: list[dict]) -> list[dict]:
+    """Points no cheaper point matches on hit rate, cheapest first."""
+    out: list[dict] = []
+    for p in sorted(points, key=lambda p: (p["mean_chars"], -p["hit_rate"])):
+        if not out or p["hit_rate"] > out[-1]["hit_rate"]:
+            out.append(p)
+    return out
+
+
+def compare(cache, questions, config, count_tokens=None) -> dict:
+    """BASELINE vs one config on one question set."""
+    base, new = sweep(cache, questions, [BASELINE, config], count_tokens)
+    for row in (base, new):
+        row["hit_rate_ci"] = list(bootstrap_ci([int(h) for h in row["hits"]]))
+    ids = [q["id"] for q in questions]
+    rows = [
+        {"id": i, "arm": arm, "rank": 1 if hit else None}
+        for arm, row in (("chosen", new), ("baseline", base))
+        for i, hit in zip(ids, row["hits"])
+    ]
+    return {
+        "baseline": base,
+        "chosen": new,
+        "paired": paired(rows, "chosen", "baseline"),
+        "lost_ids": [i for i, b, h in zip(ids, base["hits"], new["hits"]) if b and not h],
+    }
+
+
+# ---------------------------------------------------------------------------
 # Command line
 # ---------------------------------------------------------------------------
 
@@ -229,28 +390,38 @@ def _cmd_check_labels(args) -> int:
     return 1 if any(r["missing"] for r in report) else 0
 
 
-def _cmd_run(args) -> int:
-    path = resolve_chroma_path(args.label, args.chroma_path)
-    _use_index(path)
+def _git_info() -> dict:
+    git = lambda *a: subprocess.check_output(["git", *a], cwd=ROOT, text=True).strip()  # noqa: E731
+    return {
+        "git_sha": git("rev-parse", "HEAD"),
+        "git_dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
+    }
+
+
+def _wrong_embedders(names, label) -> tuple[dict, dict]:
     from backend import catalog
     from backend.embeddings import embedder_for_collection
 
-    questions = json.loads(GROUND_TRUTH.read_text())
-    names = sorted({q["collection"] for q in questions})
     embedders = {}
     for name in names:
         emb = embedder_for_collection(catalog._client().get_collection(name=name))
         embedders[name] = {"embedder": emb.name, "model": emb.model}
-    wrong = {n: e["embedder"] for n, e in embedders.items() if e["embedder"] != args.label}
+    return embedders, {n: e["embedder"] for n, e in embedders.items() if e["embedder"] != label}
+
+
+def _cmd_run(args) -> int:
+    path = resolve_chroma_path(args.label, args.chroma_path)
+    _use_index(path)
+
+    questions = json.loads(GROUND_TRUTH.read_text())
+    embedders, wrong = _wrong_embedders(sorted({q["collection"] for q in questions}), args.label)
     if wrong:
         sys.exit(f"--label {args.label} but these collections differ: {wrong}")
 
     out = run(questions, args.arms)
-    git = lambda *a: subprocess.check_output(["git", *a], cwd=ROOT, text=True).strip()  # noqa: E731
     result = {
         "date": datetime.date.today().isoformat(),
-        "git_sha": git("rev-parse", "HEAD"),
-        "git_dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
+        **_git_info(),
         "label": args.label,
         "chroma_path": recorded_path(path),
         "collections": embedders,
@@ -259,6 +430,105 @@ def _cmd_run(args) -> int:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=1) + "\n")
     print(render_table([args.out]))
+    return 0
+
+
+def _cmd_dump(args) -> int:
+    path = resolve_chroma_path(args.label, args.chroma_path)
+    _use_index(path)
+    from backend.retrieval.hybrid_search import hybrid_search
+    from backend.retrieval.reranker import rerank
+
+    questions = json.loads(Path(args.gt).read_text())
+    _, wrong = _wrong_embedders(sorted({q["collection"] for q in questions}), args.label)
+    if wrong:
+        sys.exit(f"--label {args.label} but these collections differ: {wrong}")
+    cache = {
+        "label": args.label,
+        "gt": Path(args.gt).name,
+        "chroma_path": recorded_path(path),
+        **_git_info(),
+        "questions": dump(questions, hybrid_search, rerank),
+    }
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(json.dumps(cache))
+    print(f"{len(cache['questions'])} questions -> {args.out}")
+    return 0
+
+
+def _load_caches(paths, gt) -> dict[str, dict]:
+    caches = {}
+    for path in paths:
+        cache = json.loads(Path(path).read_text())
+        if cache["gt"] != Path(gt).name:
+            sys.exit(f"{path} was dumped from {cache['gt']}, not {Path(gt).name}")
+        caches[cache["label"]] = cache
+    return caches
+
+
+def _token_counter():
+    import tiktoken
+
+    encoding = tiktoken.get_encoding("o200k_base")
+    return lambda text: len(encoding.encode(text, disallowed_special=()))
+
+
+def _result_header(gt, caches) -> dict:
+    sys.path.insert(0, str(ROOT))
+    return {
+        "date": datetime.date.today().isoformat(),
+        **_git_info(),
+        "gt": Path(gt).name,
+        "n": len(json.loads(Path(gt).read_text())),
+        "dumps": {
+            label: {k: c[k] for k in ("git_sha", "git_dirty", "chroma_path")}
+            for label, c in caches.items()
+        },
+    }
+
+
+def _write_result(path, result) -> None:
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(result, indent=1) + "\n")
+
+
+def _cmd_sweep(args) -> int:
+    caches = _load_caches(args.cache, args.gt)
+    header = _result_header(args.gt, caches)
+    questions = json.loads(Path(args.gt).read_text())
+    rows = {label: sweep(c, questions, default_grid()) for label, c in caches.items()}
+    chosen = choose(rows)
+    count = _token_counter()
+    detail = {
+        label: compare(c, questions, chosen["config"], count) for label, c in caches.items()
+    }
+    frontier = pareto(combine(rows))
+    _write_result(
+        args.out,
+        {**header, "max_lost": MAX_LOST, "chosen": chosen, "detail": detail, "pareto": frontier},
+    )
+    print(json.dumps(chosen))
+    return 0
+
+
+def _cmd_report(args) -> int:
+    caches = _load_caches(args.cache, args.gt)
+    header = _result_header(args.gt, caches)
+    questions = json.loads(Path(args.gt).read_text())
+    config = json.loads(Path(args.tune).read_text())["chosen"]["config"]
+    count = _token_counter()
+    results = {label: compare(c, questions, config, count) for label, c in caches.items()}
+    _write_result(args.out, {**header, "config": config, "results": results})
+    for label, r in results.items():
+        for name in ("baseline", "chosen"):
+            row = r[name]
+            lo, hi = row["hit_rate_ci"]
+            print(
+                f"{label:7} {name:8} hit {row['hit_rate']:.0%} [{lo * 100:.0f}-{hi * 100:.0f}]  "
+                f"chars mean {row['mean_chars']:.0f} p90 {row['p90_chars']} "
+                f"max {row['max_chars_returned']}  tokens {row['mean_tokens']:.0f}"
+            )
+        print(f"{label:7} {r['paired']} lost={r['lost_ids']}")
     return 0
 
 
@@ -275,6 +545,20 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--arms", nargs="+", choices=list(ARMS), default=list(ARMS))
     r.add_argument("--out", required=True)
     r.set_defaults(func=_cmd_run)
+    d = sub.add_parser("dump", help="cache reranked candidates (holds filing text: keep in scratch)")
+    d.add_argument("--label", required=True, choices=["openai", "local"])
+    d.add_argument("--chroma-path")
+    d.add_argument("--gt", default=str(GROUND_TRUTH))
+    d.add_argument("--out", required=True)
+    d.set_defaults(func=_cmd_dump)
+    for name, func in (("sweep", _cmd_sweep), ("report", _cmd_report)):
+        s = sub.add_parser(name)
+        s.add_argument("--cache", nargs="+", required=True)
+        s.add_argument("--gt", required=True)
+        s.add_argument("--out", required=True)
+        if name == "report":
+            s.add_argument("--tune", required=True, help="sweep result holding the chosen config")
+        s.set_defaults(func=func)
     t = sub.add_parser("table")
     t.add_argument("files", nargs="+")
     t.set_defaults(func=lambda a: print(render_table(a.files)) or 0)
