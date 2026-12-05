@@ -205,3 +205,39 @@ def test_missing_collection_returns_empty_list_and_logs(monkeypatch, caplog):
 
     assert results == []
     assert "missing-collection" in caplog.text
+
+
+def test_bm25_mode_never_embeds(monkeypatch):
+    docs = ["revenue revenue revenue", "revenue only once", "no overlap here at all"]
+    col = FakeCollection("col-1", IDS, docs, METAS, vector_ids=["c3", "c2", "c1"])
+    _patch(monkeypatch, col)
+
+    def _boom(query, embedder):
+        raise AssertionError("bm25 mode must not embed")
+
+    monkeypatch.setattr(hs, "_embed", _boom)
+
+    results = hs.hybrid_search("revenue", "any", top_k=3, mode="bm25")
+
+    assert [r["chunk_id"] for r in results] == ["c1", "c2"]
+    assert col.query_calls == []
+
+
+def test_vector_mode_ignores_bm25(monkeypatch):
+    docs = ["revenue revenue revenue", "revenue only once", "no overlap here at all"]
+    col = FakeCollection("col-1", IDS, docs, METAS, vector_ids=["c3", "c2", "c1"])
+    _patch(monkeypatch, col)
+
+    results = hs.hybrid_search("revenue", "any", top_k=3, mode="vector")
+
+    assert [r["chunk_id"] for r in results] == ["c3", "c2", "c1"]
+
+
+def test_unknown_mode_raises(monkeypatch):
+    def _no_chroma(name):
+        raise AssertionError("mode must be checked before Chroma")
+
+    monkeypatch.setattr(hs._chroma, "get_collection", _no_chroma)
+
+    with pytest.raises(ValueError, match="mode"):
+        hs.hybrid_search("revenue", "any", mode="nope")

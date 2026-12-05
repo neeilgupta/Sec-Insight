@@ -12,7 +12,7 @@ self-invalidates - there is no explicit invalidation path because none is needed
 
 Public API
 ----------
-hybrid_search(query, collection_name, top_k=20) -> List[dict]
+hybrid_search(query, collection_name, top_k=20, mode="hybrid") -> List[dict]
     Each dict: chunk_id, text, metadata, rrf_score
 """
 
@@ -44,6 +44,8 @@ _chroma = chromadb.PersistentClient(path=config.CHROMA_PATH)
 BM25_CANDIDATES = 50
 VECTOR_CANDIDATES = 50
 RRF_K = 60
+
+MODES = ("hybrid", "vector", "bm25")
 
 # BM25 index per collection id. Keyed on collection.id (not name/count) so a
 # delete-then-recreate re-index - which assigns a fresh uuid - invalidates
@@ -102,6 +104,7 @@ def hybrid_search(
     query: str,
     collection_name: str,
     top_k: int = 20,
+    mode: str = "hybrid",
 ) -> list[dict]:
     """Hybrid BM25 + vector search merged with Reciprocal Rank Fusion.
 
@@ -109,11 +112,16 @@ def hybrid_search(
         query: Natural-language question.
         collection_name: Chroma collection (e.g. ``"AAPL_10K_2024-09-28"``).
         top_k: Number of merged results to return (default 20).
+        mode: "hybrid" (default), or "vector" / "bm25" for single-retriever
+            ablations. The section boost applies in "hybrid" only.
 
     Returns:
         List of dicts with keys: ``chunk_id``, ``text``, ``metadata``,
         ``rrf_score``.  Sorted by ``rrf_score`` descending.
     """
+    if mode not in MODES:
+        raise ValueError(f"Unknown mode {mode!r}; expected one of {MODES}")
+
     try:
         collection = _chroma.get_collection(name=collection_name)
     except Exception:
@@ -153,35 +161,36 @@ def hybrid_search(
     # `_tokenize` runs on the corpus and the query in the same process, so
     # there is no index/query drift to worry about.
     # ------------------------------------------------------------------
-    query_tokens = _tokenize(query)
-    bm25_scores = bm25.get_scores(query_tokens)
-
     bm25_ids: list[str] = []
-    for i in np.argsort(bm25_scores)[::-1]:
-        if bm25_scores[i] <= 0.0:
-            break # scores are sorted descending, nothing after this qualifies
-        bm25_ids.append(all_ids[i])
-        if len(bm25_ids) >= BM25_CANDIDATES:
-            break
+    if mode != "vector":
+        bm25_scores = bm25.get_scores(_tokenize(query))
+        for i in np.argsort(bm25_scores)[::-1]:
+            if bm25_scores[i] <= 0.0:
+                break # scores are sorted descending, nothing after this qualifies
+            bm25_ids.append(all_ids[i])
+            if len(bm25_ids) >= BM25_CANDIDATES:
+                break
 
-    if not bm25_ids:
-        logger.info(
-            "bm25_zero_candidates | collection=%r | query=%r", collection_name, query[:80],
-        )
+        if not bm25_ids:
+            logger.info(
+                "bm25_zero_candidates | collection=%r | query=%r", collection_name, query[:80],
+            )
 
     # ------------------------------------------------------------------
     # 3. Vector search — top-50. The query is embedded with whichever model
     # built this collection (recorded in its metadata), never the current
     # EMBEDDING_BACKEND setting, so vectors from two models can't be mixed.
     # ------------------------------------------------------------------
-    query_embedding = _embed(query, embedder_for_collection(collection))
-    n_vector = min(VECTOR_CANDIDATES, len(all_ids))
-    vector_results = collection.query(
-        query_embeddings=[query_embedding],
-        n_results=n_vector,
-        include=[],
-    )
-    vector_ids: list[str] = vector_results["ids"][0]
+    vector_ids: list[str] = []
+    if mode != "bm25":
+        query_embedding = _embed(query, embedder_for_collection(collection))
+        n_vector = min(VECTOR_CANDIDATES, len(all_ids))
+        vector_results = collection.query(
+            query_embeddings=[query_embedding],
+            n_results=n_vector,
+            include=[],
+        )
+        vector_ids = vector_results["ids"][0]
 
     # ------------------------------------------------------------------
     # 4. Reciprocal Rank Fusion (k=60)
@@ -195,7 +204,7 @@ def hybrid_search(
     # ------------------------------------------------------------------
     # 4b. Section-aware boost
     # ------------------------------------------------------------------
-    section_fragment = _detect_section(query)
+    section_fragment = _detect_section(query) if mode == "hybrid" else None
     if section_fragment:
         try:
             boosted = collection.get(
