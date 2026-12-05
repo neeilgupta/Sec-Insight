@@ -43,12 +43,50 @@ graph LR
 | **Section-aware boost** | Detects section-targeting queries (risk factors, MD&A) and injects matching chunks |
 | **Source highlighting** | UI shows the exact paragraph the answer came from with rerank scores |
 | **Structured output** | `/structured_query` endpoint returns typed JSON (Instructor + Pydantic) |
-| **RAGAS eval harness** | Faithfulness + context precision measured against 20 ground-truth Q&A pairs |
+| **RAGAS eval harness** | Faithfulness + context precision over 30 ground-truth Q&A pairs |
 | **LLM-as-a-judge** | GPT-4o scores every answer on accuracy, faithfulness, completeness |
 
 ## Benchmark results
 
-Run `python evals/benchmark.py` to reproduce. Three configs evaluated against 20 hand-written ground-truth Q&A pairs (numeric, prose, table, cross-section, comparison categories).
+### Retrieval (no LLM)
+
+n=30 questions over 8 10-K filings; a hit is a returned parent passage containing a verbatim evidence string from the filing. Run 2026-12-05 with `evals/retrieval_eval.py`; per-question results are in `evals/results/retrieval_openai_2026-12-05.json` and `evals/results/retrieval_local_2026-12-05.json`.
+
+| Embedder | Arm | R@1 | R@3 | R@5 (95% CI) | R@10 | MRR@10 | Pool hit |
+|---|---|---|---|---|---|---|---|
+| none | bm25 | 10% | 33% | 47% [30–63] | 73% | 0.259 | — |
+| openai | vector | 43% | 63% | 63% [47–80] | 80% | 0.554 | — |
+| openai | hybrid | 17% | 47% | 70% [53–87] | 80% | 0.363 | — |
+| openai | vector+rerank | 37% | 70% | 80% [63–93] | 87% | 0.543 | 87% |
+| openai | hybrid+rerank | 40% | 63% | 77% [60–90] | 87% | 0.551 | 90% |
+| local | vector | 33% | 57% | 60% [43–77] | 80% | 0.468 | — |
+| local | hybrid | 17% | 57% | 73% [57–87] | 83% | 0.392 | — |
+| local | vector+rerank | 37% | 67% | 73% [57–87] | 83% | 0.525 | 87% |
+| local | hybrid+rerank | 40% | 60% | 73% [57–87] | 83% | 0.538 | 87% |
+
+`hybrid+rerank` is what the CLI and agent skill run; local embeddings are their default. Pool hit is the share of questions with a relevant passage among the 20 candidates given to the reranker.
+
+How to read it:
+
+- At this sample size the 95% intervals overlap widely. `hybrid+rerank` against `vector` on R@5 is 6 wins, 2 losses and 22 ties with either embedder, which is suggestive and not significant.
+- With the reranker on, adding BM25 showed no measurable gain over vector search alone (`vector+rerank`).
+- Without the reranker, BM25 fusion had lower R@1 than vector search alone (17% against 43% with OpenAI, 17% against 33% local).
+- Many questions ask for headline figures that a filing repeats in several places, which makes them easier. Two-part questions count as a hit if either part is found.
+- The section-aware boost had no part in these numbers: it matches on a chunk `heading` field that is empty for these filings.
+
+Reproduce:
+
+```bash
+python evals/retrieval_eval.py check-labels
+python evals/retrieval_eval.py run --label openai --out openai.json
+python scripts/reembed_local.py --dst /tmp/chroma_local --collections <the 8 collections in ground_truth.json>
+python evals/retrieval_eval.py run --label local --chroma-path /tmp/chroma_local --out local.json
+python evals/retrieval_eval.py table openai.json local.json
+```
+
+### Answer quality (LLM judge, not yet run)
+
+Run `python evals/benchmark.py` to reproduce. Three configs evaluated against 30 ground-truth Q&A pairs (numeric, prose, table, cross-section, comparison categories).
 
 | Configuration | Accuracy /5 | Faithfulness /5 | Completeness /5 | Avg Latency |
 |---|---|---|---|---|
