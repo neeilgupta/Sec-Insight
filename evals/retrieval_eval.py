@@ -1,0 +1,278 @@
+"""Retrieval eval: recall@k and MRR at the parent-passage level, no LLM.
+
+A passage is relevant if its parent text contains one of the question's
+``evidence`` strings (verbatim from the filing) after normalization.
+
+    python evals/retrieval_eval.py check-labels
+    python evals/retrieval_eval.py run --label openai --out FILE
+    python evals/retrieval_eval.py run --label local --chroma-path DIR --out FILE
+    python evals/retrieval_eval.py table FILE...
+
+``backend`` is imported lazily: SEC_INSIGHT_CHROMA_PATH is read at import time,
+so it has to be set first.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import random
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPO_CHROMA = ROOT / "chroma_db"
+GROUND_TRUTH = ROOT / "evals" / "ground_truth.json"
+
+# arm -> (hybrid_search mode, cross-encoder rerank). "hybrid+rerank" is the CLI path.
+ARMS: dict[str, tuple[str, bool]] = {
+    "bm25": ("bm25", False),
+    "vector": ("vector", False),
+    "hybrid": ("hybrid", False),
+    "vector+rerank": ("vector", True),
+    "hybrid+rerank": ("hybrid", True),
+}
+RERANK_POOL = 20  # the CLI's candidate pool for k <= 10
+PLAIN_POOL = 50  # children fetched so that k distinct parents survive dedup
+KS = (1, 3, 5, 10)
+
+_QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', " ": " "})
+
+
+def normalize(s: str) -> str:
+    return " ".join(s.translate(_QUOTES).lower().split())
+
+
+def is_relevant(passage_text: str, evidence: list[str]) -> bool:
+    text = normalize(passage_text)
+    return any(normalize(e) in text for e in evidence)
+
+
+def first_relevant_rank(passages: list[str], evidence: list[str]) -> int | None:
+    for rank, text in enumerate(passages, 1):
+        if is_relevant(text, evidence):
+            return rank
+    return None
+
+
+def summarize(ranks: list[int | None], ks: tuple[int, ...] = KS) -> dict:
+    n = len(ranks)
+    out: dict = {"n": n}
+    for k in ks:
+        out[f"recall@{k}"] = sum(r is not None and r <= k for r in ranks) / n
+    out["mrr@10"] = sum(1 / r for r in ranks if r is not None and r <= 10) / n
+    return out
+
+
+def bootstrap_ci(hits: list, n_resamples: int = 2000, seed: int = 0) -> tuple[float, float]:
+    """95% percentile bootstrap interval for the mean of ``hits``."""
+    rng = random.Random(seed)
+    n = len(hits)
+    means = sorted(sum(rng.choices(hits, k=n)) / n for _ in range(n_resamples))
+    return float(means[int(0.025 * n_resamples)]), float(means[int(0.975 * n_resamples) - 1])
+
+
+def retrieve(question, collection, arm, k=10, search_fn=None, rerank_fn=None) -> dict:
+    """Top-k distinct parent passages for one arm.
+
+    Returns ``{"passages": [...], "pool": [...] | None}``; ``pool`` holds the
+    text of every candidate parent the reranker saw (its recall ceiling).
+    """
+    from backend.retrieval.passages import distinct_parents
+
+    mode, use_rerank = ARMS[arm]
+    if search_fn is None:
+        from backend.retrieval.hybrid_search import hybrid_search as search_fn
+    candidates = search_fn(
+        question, collection, top_k=RERANK_POOL if use_rerank else PLAIN_POOL, mode=mode
+    )
+    # BM25 can legitimately match nothing; the other modes can't on a real index.
+    if not candidates and mode != "bm25":
+        raise RuntimeError(f"No candidates from collection {collection!r}; is it indexed?")
+
+    pool = None
+    if use_rerank:
+        if rerank_fn is None:
+            from backend.retrieval.reranker import rerank as rerank_fn
+        ranked = rerank_fn(question, candidates, collection, top_k=len(candidates))
+        pool = [h["text"] for h in distinct_parents(ranked, len(ranked))]
+    else:
+        ranked = [{**c, "text": c["metadata"].get("parent_text") or c["text"]} for c in candidates]
+    return {"passages": distinct_parents(ranked, k), "pool": pool}
+
+
+def run(questions, arms, k=10, search_fn=None, rerank_fn=None) -> dict:
+    rows = []
+    for arm in arms:
+        for q in questions:
+            out = retrieve(q["question"], q["collection"], arm, k, search_fn, rerank_fn)
+            pool = out["pool"]
+            rows.append(
+                {
+                    "id": q["id"],
+                    "arm": arm,
+                    "rank": first_relevant_rank([p["text"] for p in out["passages"]], q["evidence"]),
+                    "pool_hit": None if pool is None else any(is_relevant(t, q["evidence"]) for t in pool),
+                    "top3": [
+                        [p["metadata"].get("section_item"), p.get("rerank_score")]
+                        for p in out["passages"][:3]
+                    ],
+                }
+            )
+    summaries = {}
+    for arm in arms:
+        mine = [r for r in rows if r["arm"] == arm]
+        ranks = [r["rank"] for r in mine]
+        s = summarize(ranks)
+        for kk in KS:
+            s[f"recall@{kk}_ci"] = list(bootstrap_ci([int(r is not None and r <= kk) for r in ranks]))
+        pools = [r["pool_hit"] for r in mine if r["pool_hit"] is not None]
+        s["pool_hit"] = sum(pools) / len(pools) if pools else None
+        summaries[arm] = s
+    return {"rows": rows, "summaries": summaries}
+
+
+def paired(rows, arm_a: str, arm_b: str, k: int = 5) -> dict:
+    """Per-question wins/losses of ``arm_a`` over ``arm_b`` on hit@k."""
+    hit = {(r["id"], r["arm"]): r["rank"] is not None and r["rank"] <= k for r in rows}
+    diffs = [int(hit[i, arm_a]) - int(hit[i, arm_b]) for i, arm in hit if arm == arm_a]
+    return {"wins": diffs.count(1), "losses": diffs.count(-1), "ties": diffs.count(0)}
+
+
+def render_table(results_files: list[str]) -> str:
+    lines = [
+        "| Embedder | Arm | R@1 | R@3 | R@5 (95% CI) | R@10 | MRR@10 | Pool hit |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    bm25_done = False
+    for path in results_files:
+        data = json.loads(Path(path).read_text())
+        for arm, s in data["summaries"].items():
+            label = data["label"]
+            if arm == "bm25":  # no embeddings involved
+                if bm25_done:
+                    continue
+                bm25_done, label = True, "none"
+            lo, hi = s["recall@5_ci"]
+            pool = "—" if s["pool_hit"] is None else f"{s['pool_hit']:.0%}"
+            lines.append(
+                f"| {label} | {arm} | {s['recall@1']:.0%} | {s['recall@3']:.0%} "
+                f"| {s['recall@5']:.0%} [{lo * 100:.0f}–{hi * 100:.0f}] | {s['recall@10']:.0%} "
+                f"| {s['mrr@10']:.3f} | {pool} |"
+            )
+    return "\n".join(lines)
+
+
+def check_labels(questions, texts_for) -> list[dict]:
+    """Per question: how many parents are relevant, and which strings hit none.
+
+    ``texts_for(collection)`` returns that collection's parent texts.
+    """
+    cache: dict[str, list[str]] = {}
+    report = []
+    for q in questions:
+        name = q["collection"]
+        if name not in cache:
+            cache[name] = [normalize(t) for t in set(texts_for(name))]
+        needles = {e: normalize(e) for e in q["evidence"]}
+        report.append(
+            {
+                "id": q["id"],
+                "parents": sum(any(n in t for n in needles.values()) for t in cache[name]),
+                "missing": [e for e, n in needles.items() if not any(n in t for t in cache[name])],
+            }
+        )
+    return report
+
+
+def resolve_chroma_path(label: str, chroma_path: str | None) -> str:
+    path = chroma_path or str(REPO_CHROMA)
+    if label == "local" and os.path.realpath(path) == os.path.realpath(REPO_CHROMA):
+        sys.exit("The local arm needs a scratch index: pass --chroma-path (never the repo chroma_db).")
+    return path
+
+
+# ---------------------------------------------------------------------------
+# Command line
+# ---------------------------------------------------------------------------
+
+
+def _use_index(path: str) -> None:
+    os.environ["SEC_INSIGHT_CHROMA_PATH"] = path
+    os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+    sys.path.insert(0, str(ROOT))
+
+
+def _cmd_check_labels(args) -> int:
+    _use_index(args.chroma_path or str(REPO_CHROMA))
+    from backend import catalog
+
+    def texts_for(name):
+        metas = catalog._client().get_collection(name=name).get(include=["metadatas", "documents"])
+        return [m.get("parent_text") or d for m, d in zip(metas["metadatas"], metas["documents"])]
+
+    report = check_labels(json.loads(GROUND_TRUTH.read_text()), texts_for)
+    for r in report:
+        extra = f"  MISSING {r['missing']}" if r["missing"] else ""
+        print(f"{r['id']}  parents={r['parents']}{extra}")
+    return 1 if any(r["missing"] for r in report) else 0
+
+
+def _cmd_run(args) -> int:
+    path = resolve_chroma_path(args.label, args.chroma_path)
+    _use_index(path)
+    from backend import catalog
+    from backend.embeddings import embedder_for_collection
+
+    questions = json.loads(GROUND_TRUTH.read_text())
+    names = sorted({q["collection"] for q in questions})
+    embedders = {}
+    for name in names:
+        emb = embedder_for_collection(catalog._client().get_collection(name=name))
+        embedders[name] = {"embedder": emb.name, "model": emb.model}
+    wrong = {n: e["embedder"] for n, e in embedders.items() if e["embedder"] != args.label}
+    if wrong:
+        sys.exit(f"--label {args.label} but these collections differ: {wrong}")
+
+    out = run(questions, args.arms)
+    git = lambda *a: subprocess.check_output(["git", *a], cwd=ROOT, text=True).strip()  # noqa: E731
+    result = {
+        "date": datetime.date.today().isoformat(),
+        "git_sha": git("rev-parse", "HEAD"),
+        "git_dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
+        "label": args.label,
+        "chroma_path": "./chroma_db" if path == str(REPO_CHROMA) else path,
+        "collections": embedders,
+        **out,
+    }
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(json.dumps(result, indent=1) + "\n")
+    print(render_table([args.out]))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = p.add_subparsers(dest="command", required=True)
+    c = sub.add_parser("check-labels")
+    c.add_argument("--chroma-path")
+    c.set_defaults(func=_cmd_check_labels)
+    r = sub.add_parser("run")
+    r.add_argument("--label", required=True, choices=["openai", "local"])
+    r.add_argument("--chroma-path")
+    r.add_argument("--arms", nargs="+", choices=list(ARMS), default=list(ARMS))
+    r.add_argument("--out", required=True)
+    r.set_defaults(func=_cmd_run)
+    t = sub.add_parser("table")
+    t.add_argument("files", nargs="+")
+    t.set_defaults(func=lambda a: print(render_table(a.files)) or 0)
+    args = p.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
