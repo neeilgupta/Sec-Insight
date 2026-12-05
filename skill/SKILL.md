@@ -21,7 +21,7 @@ Check whether setup has been done:
 "$SKILL/scripts/run.sh" config
 ```
 
-- If the output is `{"error": "not_installed", ...}`, run setup once. It takes 1–3 minutes and needs about 2 GB of disk (PyTorch plus two small models). Tell the user before you start.
+- If the output is `{"error": "not_installed", ...}`, run setup once. It takes 1–3 minutes and needs about 2 GB of disk (PyTorch plus two small models). Tell the user before you start. Requirements: Python 3.11+; Linux needs glibc 2.28+ (Ubuntu 20.04+, Debian 10+, RHEL 8+).
   ```bash
   bash "$SKILL/scripts/setup.sh"
   ```

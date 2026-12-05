@@ -11,16 +11,16 @@ HOME_DIR="${SEC_INSIGHT_HOME:-$HOME/.sec-insight}"
 VENV="$HOME_DIR/venv"
 
 pick_python() {
-  for cand in python3.13 python3.12 python3.11 python3.10 python3; do
+  for cand in python3.13 python3.12 python3.11 python3; do
     if command -v "$cand" >/dev/null 2>&1 &&
-       "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+       "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
       echo "$cand"; return 0
     fi
   done
   return 1
 }
 
-PY="$(pick_python)" || { echo "error: Python 3.10+ is required (python3 not found or too old)" >&2; exit 1; }
+PY="$(pick_python)" || { echo "error: Python 3.11+ is required (python3 not found or too old)" >&2; exit 1; }
 echo "==> Using $($PY --version) at $(command -v "$PY")"
 
 mkdir -p "$HOME_DIR"
@@ -35,7 +35,7 @@ fi
 # the default wheel pulls ~2 GB of CUDA libraries the skill never uses.
 if [ "$(uname -s)" = "Linux" ] && ! command -v nvidia-smi >/dev/null 2>&1; then
   echo "==> Installing CPU-only PyTorch"
-  "$VENV/bin/python" -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+  "$VENV/bin/python" -m pip install --quiet torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 fi
 
 echo "==> Installing dependencies (first run takes a few minutes)"
