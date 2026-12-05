@@ -195,6 +195,13 @@ def resolve_chroma_path(label: str, chroma_path: str | None) -> str:
     return path
 
 
+def recorded_path(path: str) -> str:
+    """The index path as written to results files: no machine-specific parents."""
+    if os.path.realpath(path) == os.path.realpath(REPO_CHROMA):
+        return "./chroma_db"
+    return f"<scratch>/{Path(path).name}"
+
+
 # ---------------------------------------------------------------------------
 # Command line
 # ---------------------------------------------------------------------------
@@ -245,7 +252,7 @@ def _cmd_run(args) -> int:
         "git_sha": git("rev-parse", "HEAD"),
         "git_dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
         "label": args.label,
-        "chroma_path": "./chroma_db" if path == str(REPO_CHROMA) else path,
+        "chroma_path": recorded_path(path),
         "collections": embedders,
         **out,
     }

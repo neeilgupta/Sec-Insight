@@ -147,3 +147,8 @@ def test_check_labels_reports_missing_strings():
     questions = [{"id": "q1", "collection": "col", "evidence": ["42", "absent"]}]
     report = rv.check_labels(questions, docs.__getitem__)
     assert report == [{"id": "q1", "parents": 1, "missing": ["absent"]}]
+
+
+def test_recorded_path_hides_where_a_scratch_index_lives():
+    assert rv.recorded_path(str(rv.REPO_CHROMA)) == "./chroma_db"
+    assert rv.recorded_path("/some/private/dir/chroma_local") == "<scratch>/chroma_local"
