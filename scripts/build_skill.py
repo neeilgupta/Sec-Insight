@@ -36,6 +36,7 @@ BACKEND_FILES = [
     "backend/ingestion/pipeline.py",
     "backend/retrieval/__init__.py",
     "backend/retrieval/hybrid_search.py",
+    "backend/retrieval/passages.py",
     "backend/retrieval/reranker.py",
 ]
 
