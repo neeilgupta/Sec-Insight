@@ -29,18 +29,18 @@ logger = logging.getLogger(__name__)
 
 import chromadb
 from dotenv import load_dotenv
-from openai import OpenAI
 
 load_dotenv()
+
+from backend import config  # noqa: E402
+from backend.embeddings import Embedder, embedder_for_collection  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Module-level singletons — match indexer.py exactly
 # ---------------------------------------------------------------------------
 
-_chroma = chromadb.PersistentClient(path="./chroma_db")
-_openai = OpenAI()  # reads OPENAI_API_KEY from environment
+_chroma = chromadb.PersistentClient(path=config.CHROMA_PATH)
 
-EMBED_MODEL = "text-embedding-3-small"
 BM25_CANDIDATES = 50
 VECTOR_CANDIDATES = 50
 RRF_K = 60
@@ -89,9 +89,8 @@ def _tokenize(text: str) -> list[str]:
     return _TOKEN_RE.findall(text.lower())
 
 
-def _embed(query: str) -> list[float]:
-    resp = _openai.embeddings.create(model=EMBED_MODEL, input=[query])
-    return resp.data[0].embedding
+def _embed(query: str, embedder: Embedder) -> list[float]:
+    return embedder.embed_query(query)
 
 
 # ---------------------------------------------------------------------------
@@ -171,9 +170,11 @@ def hybrid_search(
         )
 
     # ------------------------------------------------------------------
-    # 3. Vector search — top-50
+    # 3. Vector search — top-50. The query is embedded with whichever model
+    # built this collection (recorded in its metadata), never the current
+    # EMBEDDING_BACKEND setting, so vectors from two models can't be mixed.
     # ------------------------------------------------------------------
-    query_embedding = _embed(query)
+    query_embedding = _embed(query, embedder_for_collection(collection))
     n_vector = min(VECTOR_CANDIDATES, len(all_ids))
     vector_results = collection.query(
         query_embeddings=[query_embedding],

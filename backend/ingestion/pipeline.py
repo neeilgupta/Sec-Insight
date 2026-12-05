@@ -24,6 +24,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+from backend.embeddings import get_embedder
 from backend.ingestion.chunker import chunk_elements
 from backend.ingestion.edgar_fetcher import FormType, get_filing_info
 from backend.ingestion.indexer import index_chunks
@@ -60,13 +61,19 @@ def _to_dicts(elements: list) -> list[dict]:
 # Public API
 # ---------------------------------------------------------------------------
 
-async def ingest(ticker: str, form_type: FormType, index: int = 0) -> str:
+async def ingest(
+    ticker: str,
+    form_type: FormType,
+    index: int = 0,
+    embedding_backend: str | None = None,
+) -> str:
     """Fetch, parse, chunk, and index a filing into Chroma.
 
     Args:
         ticker: Stock ticker symbol, e.g. "AAPL". Case-insensitive.
         form_type: "10-K" (annual) or "10-Q" (quarterly).
         index: 0 = most recent filing, 1 = next most recent, etc.
+        embedding_backend: "local" or "openai"; defaults to EMBEDDING_BACKEND.
 
     Returns:
         Chroma collection name, e.g. "AAPL_10-K_2024-09-28".
@@ -108,8 +115,11 @@ async def ingest(ticker: str, form_type: FormType, index: int = 0) -> str:
 
     # Stage 4 — Embed and upsert to Chroma
     t0 = time.perf_counter()
-    logger.info("[4/4] Indexing to Chroma (OpenAI embeddings, ~1s per 100 chunks)...")
-    collection_name = index_chunks(chunks, ticker, form_type, filing.filing_date)
+    emb = get_embedder(embedding_backend)
+    logger.info("[4/4] Embedding (%s: %s) and indexing to Chroma...", emb.name, emb.model)
+    collection_name = index_chunks(
+        chunks, ticker, form_type, filing.filing_date, embedder=emb.name
+    )
     logger.info("      ✓  collection=%s  (%.1fs)", collection_name, time.perf_counter() - t0)
 
     return collection_name
@@ -130,9 +140,15 @@ if __name__ == "__main__":
         "--index", type=int, default=0,
         help="Recency index: 0 = most recent filing, 1 = next most recent, etc (default: 0)",
     )
+    _parser.add_argument(
+        "--backend", choices=["local", "openai"], default=None,
+        help="Embedding backend (default: EMBEDDING_BACKEND env, else local)",
+    )
     _args = _parser.parse_args()
 
-    collection = asyncio.run(ingest(_args.ticker, _args.form_type, index=_args.index))
+    collection = asyncio.run(
+        ingest(_args.ticker, _args.form_type, index=_args.index, embedding_backend=_args.backend)
+    )
 
     print(f"\nDone. Collection: {collection}")
     print(f"Now query it in the UI: ticker={_args.ticker.upper()}, filing={_args.form_type}")

@@ -44,7 +44,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-CHROMA_PATH = "./chroma_db"
+from backend import config  # noqa: E402
+
+CHROMA_PATH = config.CHROMA_PATH  # same DB the indexer writes to
 MIN_CHUNKS = 50
 
 # (ticker, recency index) for every collection the corpus should contain.
@@ -128,7 +130,9 @@ async def _run(resolved: dict[tuple[str, int], str]) -> dict[tuple[str, int], Ex
         logger.info("=" * 60)
         logger.info("[%d/%d] Ingesting %s index=%d (expect %s) …", i, total, ticker, index, collection_name)
         try:
-            actual_name = await ingest(ticker, "10-K", index=index)
+            # Pinned: the eval index is OpenAI-embedded; never let the
+            # EMBEDDING_BACKEND default silently swap models under the benchmark.
+            actual_name = await ingest(ticker, "10-K", index=index, embedding_backend="openai")
             logger.info("[%d/%d] Done: %s index=%d → %s", i, total, ticker, index, actual_name)
         except Exception as exc:
             failures[(ticker, index)] = exc

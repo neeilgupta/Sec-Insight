@@ -1,6 +1,7 @@
 """
-SEC filing indexer — embeds child chunks via OpenAI and persists them to a
-local Chroma collection.
+SEC filing indexer — embeds child chunks (local sentence-transformers or
+OpenAI, see backend/embeddings.py) and persists them to a local Chroma
+collection. The collection's metadata records which embedder built it.
 
 Write path only. The read/query path lives in vector_store.py.
 Each Chroma record stores the child_text as the document, its embedding, and
@@ -9,26 +10,24 @@ without a second lookup.
 """
 
 import logging
-import time
 
 import chromadb
 from dotenv import load_dotenv
-from openai import OpenAI
 
 logger = logging.getLogger(__name__)
 
 load_dotenv()
 
+from backend import config
+from backend.embeddings import collection_metadata, get_embedder
 from backend.ingestion.chunker import Chunk, chunk_elements
 
 # ---------------------------------------------------------------------------
 # Module-level singletons
 # ---------------------------------------------------------------------------
 
-_openai = OpenAI()  # reads OPENAI_API_KEY from environment
-_chroma = chromadb.PersistentClient(path="./chroma_db")
+_chroma = chromadb.PersistentClient(path=config.CHROMA_PATH)
 
-EMBED_MODEL = "text-embedding-3-small"
 BATCH_SIZE = 100
 
 # ---------------------------------------------------------------------------
@@ -55,6 +54,7 @@ def index_chunks(
     ticker: str,
     filing_type: str,
     filing_date: str,
+    embedder: str | None = None,
 ) -> str:
     """Embed and upsert chunks into a Chroma collection.
 
@@ -63,37 +63,41 @@ def index_chunks(
         ticker: Stock ticker, e.g. ``"AAPL"``.
         filing_type: ``"10-K"`` or ``"10-Q"``.
         filing_date: ISO date string, e.g. ``"2024-09-28"``.
+        embedder: ``"local"`` or ``"openai"``; defaults to EMBEDDING_BACKEND.
+            Recorded in the collection metadata so queries use the same model.
 
     Returns:
         The Chroma collection name, e.g. ``"AAPL_10K_2024-09-28"``.
     """
     collection_name = f"{ticker}_{filing_type}_{filing_date}"
+    # Resolve the embedder first: an unknown backend must fail before the
+    # existing collection is deleted, not after.
+    emb = get_embedder(embedder)
+    # Embed everything up front (the embedder batches + rate-limits
+    # internally), so a failed embedding call also leaves the old index intact.
+    embeddings = emb.embed_documents([c.child_text for c in chunks])
+
     try:
         _chroma.delete_collection(name=collection_name)
         logger.info("Deleted existing collection %r for clean re-index", collection_name)
     except Exception:
         pass  # Collection didn't exist yet — that's fine
-    collection = _chroma.create_collection(name=collection_name)
+    collection = _chroma.create_collection(
+        name=collection_name, metadata=collection_metadata(emb)
+    )
 
     for i in range(0, len(chunks), BATCH_SIZE):
         batch = chunks[i : i + BATCH_SIZE]
-        texts = [c.child_text for c in batch]
-
-        resp = _openai.embeddings.create(model=EMBED_MODEL, input=texts)
-        embeddings = [d.embedding for d in resp.data]
 
         collection.upsert(
             ids=[c.chunk_id for c in batch],
-            embeddings=embeddings,
-            documents=texts,
+            embeddings=embeddings[i : i + BATCH_SIZE],
+            documents=[c.child_text for c in batch],
             metadatas=[
                 _safe_metadata({**c.metadata, "parent_text": c.parent_text})
                 for c in batch
             ],
         )
-
-        if i + BATCH_SIZE < len(chunks):
-            time.sleep(1)
 
     return collection_name
 

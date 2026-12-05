@@ -18,6 +18,7 @@ class FakeCollection:
 
     def __init__(self, collection_id, ids, documents, metadatas=None, vector_ids=None):
         self.id = collection_id
+        self.metadata = {"embedder": "local"}
         self._ids = ids
         self._documents = documents
         self._metadatas = metadatas or [{} for _ in ids]
@@ -55,7 +56,7 @@ def _clear_cache():
 
 def _patch(monkeypatch, collection, embedding=None):
     monkeypatch.setattr(hs._chroma, "get_collection", lambda name: collection)
-    monkeypatch.setattr(hs, "_embed", lambda query: embedding or [0.0])
+    monkeypatch.setattr(hs, "_embed", lambda query, embedder: embedding or [0.0])
 
 
 def _corpus_fetches(collection):
@@ -179,6 +180,18 @@ def test_empty_collection_returns_empty_list(monkeypatch):
     assert hs.hybrid_search("revenue", "any", top_k=5) == []
     # An empty collection must not get cached in a way that breaks a retry.
     assert hs.hybrid_search("revenue", "any", top_k=5) == []
+
+
+def test_query_embedder_comes_from_collection_metadata(monkeypatch):
+    col = FakeCollection("col-1", IDS, DOCS, METAS)
+    col.metadata = {"embedder": "local", "embed_model": "some/model"}
+    monkeypatch.setattr(hs._chroma, "get_collection", lambda name: col)
+    seen = []
+    monkeypatch.setattr(hs, "_embed", lambda query, embedder: seen.append(embedder) or [0.0])
+
+    hs.hybrid_search("revenue", "any", top_k=2)
+
+    assert seen[0].name == "local" and seen[0].model == "some/model"
 
 
 def test_missing_collection_returns_empty_list_and_logs(monkeypatch, caplog):

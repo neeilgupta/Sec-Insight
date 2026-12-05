@@ -35,6 +35,7 @@ from rank_bm25 import BM25Okapi
 
 logging.basicConfig(level=logging.WARNING)
 
+from backend.embeddings import embedder_for_collection
 from backend.retrieval import hybrid_search as hs
 
 TOP_K = 20
@@ -85,7 +86,7 @@ def _timed_query(query: str, collection) -> dict[str, float]:
     stage_ms["bm25"] = (time.perf_counter() - t0) * 1000
 
     t0 = time.perf_counter()
-    query_embedding = hs._embed(query)
+    query_embedding = hs._embed(query, embedder_for_collection(collection))
     stage_ms["embed"] = (time.perf_counter() - t0) * 1000
 
     t0 = time.perf_counter()
