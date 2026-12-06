@@ -64,6 +64,7 @@ def test_score_wrong_period_when_requested_fy_absent():
 def test_select_split():
     qs = [q(id="a", split="tune"), q(id="b", split="test")]
     assert [x["id"] for x in fe.select_split(qs, "test")] == ["b"]
+    assert [x["id"] for x in fe.select_split(qs, "all")] == ["a", "b"]
 
 
 def test_run_records_facts_and_text_arm():

@@ -63,7 +63,7 @@ def score_question(q: dict, companyfacts: dict) -> dict:
 
 
 def select_split(questions: list[dict], split: str) -> list[dict]:
-    return [q for q in questions if q["split"] == split]
+    return list(questions) if split == "all" else [q for q in questions if q["split"] == split]
 
 
 def run(questions: list[dict], fetch, text_search=None) -> dict:
@@ -166,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     pr = sub.add_parser("run")
-    pr.add_argument("--split", choices=["tune", "test"], required=True)
+    pr.add_argument("--split", choices=["tune", "test", "all"], required=True)
     pr.add_argument("--out", required=True)
     pr.add_argument("--questions", default=str(QUESTIONS))
     pr.add_argument("--no-text", action="store_true")
