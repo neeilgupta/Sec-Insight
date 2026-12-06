@@ -179,3 +179,23 @@ def test_child_ranks_reports_each_retriever_with_deep_candidates():
     q = {"id": "q1", "question": "x", "collection": "C", "evidence": ["parent b"]}
     assert rv.child_ranks([q], search, n=300) == [{"id": "q1", "bm25": 2, "vector": 1, "fused": 2}]
     assert calls == [("bm25", 300), ("vector", 300), ("hybrid", 300)]
+
+
+def test_retrieve_passes_pool_size_to_search_for_rerank_arms():
+    calls = []
+    hits = [_hit(0, "a"), _hit(1, "b")]
+
+    rv.retrieve("q", "C", "hybrid+rerank", search_fn=_fake_search(calls, hits),
+                rerank_fn=_reverse_rerank, pool=30)
+    rv.run([{"id": "q1", "question": "q", "collection": "C", "evidence": ["x"]}],
+           ["hybrid+rerank"], search_fn=_fake_search(calls, hits),
+           rerank_fn=_reverse_rerank, pool=50)
+
+    assert [c["top_k"] for c in calls] == [30, 50]
+
+
+def test_run_parser_defaults_pool_and_ground_truth():
+    args = rv.build_parser().parse_args(["run", "--label", "openai", "--out", "o"])
+
+    assert args.pool == rv.RERANK_POOL
+    assert args.gt == str(rv.GROUND_TRUTH)

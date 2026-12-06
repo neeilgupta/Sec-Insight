@@ -105,7 +105,7 @@ def bootstrap_ci(hits: list, n_resamples: int = 2000, seed: int = 0) -> tuple[fl
     return float(means[int(0.025 * n_resamples)]), float(means[int(0.975 * n_resamples) - 1])
 
 
-def retrieve(question, collection, arm, k=10, search_fn=None, rerank_fn=None) -> dict:
+def retrieve(question, collection, arm, k=10, search_fn=None, rerank_fn=None, pool=RERANK_POOL) -> dict:
     """Top-k distinct parent passages for one arm.
 
     Returns ``{"passages": [...], "pool": [...] | None}``; ``pool`` holds the
@@ -117,35 +117,35 @@ def retrieve(question, collection, arm, k=10, search_fn=None, rerank_fn=None) ->
     if search_fn is None:
         from backend.retrieval.hybrid_search import hybrid_search as search_fn
     candidates = search_fn(
-        question, collection, top_k=RERANK_POOL if use_rerank else PLAIN_POOL, mode=mode
+        question, collection, top_k=pool if use_rerank else PLAIN_POOL, mode=mode
     )
     # BM25 can legitimately match nothing; the other modes can't on a real index.
     if not candidates and mode != "bm25":
         raise RuntimeError(f"No candidates from collection {collection!r}; is it indexed?")
 
-    pool = None
+    seen = None
     if use_rerank:
         if rerank_fn is None:
             from backend.retrieval.reranker import rerank as rerank_fn
         ranked = rerank_fn(question, candidates, collection, top_k=len(candidates))
-        pool = [h["text"] for h in distinct_parents(ranked, len(ranked))]
+        seen = [h["text"] for h in distinct_parents(ranked, len(ranked))]
     else:
         ranked = [{**c, "text": c["metadata"].get("parent_text") or c["text"]} for c in candidates]
-    return {"passages": distinct_parents(ranked, k), "pool": pool}
+    return {"passages": distinct_parents(ranked, k), "pool": seen}
 
 
-def run(questions, arms, k=10, search_fn=None, rerank_fn=None) -> dict:
+def run(questions, arms, k=10, search_fn=None, rerank_fn=None, pool=RERANK_POOL) -> dict:
     rows = []
     for arm in arms:
         for q in questions:
-            out = retrieve(q["question"], q["collection"], arm, k, search_fn, rerank_fn)
-            pool = out["pool"]
+            out = retrieve(q["question"], q["collection"], arm, k, search_fn, rerank_fn, pool)
+            seen = out["pool"]
             rows.append(
                 {
                     "id": q["id"],
                     "arm": arm,
                     "rank": first_relevant_rank([p["text"] for p in out["passages"]], q["evidence"]),
-                    "pool_hit": None if pool is None else any(is_relevant(t, q["evidence"]) for t in pool),
+                    "pool_hit": None if seen is None else any(is_relevant(t, q["evidence"]) for t in seen),
                     "top3": [
                         [p["metadata"].get("section_item"), p.get("rerank_score")]
                         for p in out["passages"][:3]
@@ -435,16 +435,18 @@ def _cmd_run(args) -> int:
     path = resolve_chroma_path(args.label, args.chroma_path)
     _use_index(path)
 
-    questions = json.loads(GROUND_TRUTH.read_text())
+    questions = json.loads(Path(args.gt).read_text())
     embedders, wrong = _wrong_embedders(sorted({q["collection"] for q in questions}), args.label)
     if wrong:
         sys.exit(f"--label {args.label} but these collections differ: {wrong}")
 
-    out = run(questions, args.arms)
+    out = run(questions, args.arms, pool=args.pool)
     result = {
         "date": datetime.date.today().isoformat(),
         **_git_info(),
         "label": args.label,
+        "gt": Path(args.gt).name,
+        "pool": args.pool,
         "chroma_path": recorded_path(path),
         "collections": embedders,
         **out,
@@ -593,6 +595,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--chroma-path")
     r.add_argument("--arms", nargs="+", choices=list(ARMS), default=list(ARMS))
     r.add_argument("--out", required=True)
+    r.add_argument("--gt", default=str(GROUND_TRUTH))
+    r.add_argument("--pool", type=int, default=RERANK_POOL, help="children the reranker sees")
     r.set_defaults(func=_cmd_run)
     d = sub.add_parser("dump", help="cache reranked candidates (holds filing text: keep in scratch)")
     d.add_argument("--label", required=True, choices=["openai", "local"])
