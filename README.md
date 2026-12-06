@@ -117,6 +117,31 @@ With 20 candidates, 3 (openai) and 4 (local) of the 30 questions never reached t
 
 The flags are available for callers who prefer the smaller output. `omitted` in the response counts the passages the cutoffs dropped.
 
+### Exact financials (`facts` vs text search)
+
+Numbers in filings sit in bare tables split from their headings, so text retrieval is weakest on them. `facts` reads the same numbers from SEC's XBRL company-facts API instead. Measured with `evals/facts_eval.py` on `evals/facts_questions.json` (48 questions, 3 per eval filing, 6 metrics; every expected value was read off the filing's statement before any facts code existed, 2026-12-06). *Facts* = the selected value equals the filing's number exactly (EPS to the cent). *Text* = the CLI search path (k=4 passages, pool 50) returned a passage containing the number as printed. Text measures whether retrieval surfaces the number, not whether an agent then picks the right one.
+
+| Split | Questions | Facts exact | Text hit |
+|---|---|---|---|
+| tune (8 filings) | 24 | 24 (100%) | 21 (88%) |
+| **test (8 other filings)** | 24 | **22 (92%)** | 19 (79%) |
+
+Test split by metric (4 questions each; `evals/results/facts_test_2026-12-06.json`):
+
+| Metric | Facts | Text |
+|---|---|---|
+| revenue | 3/4 | 4/4 |
+| net income | 4/4 | 3/4 |
+| diluted EPS | 4/4 | 4/4 |
+| total assets | 4/4 | 1/4 |
+| operating cash flow | 4/4 | 4/4 |
+| capex | 3/4 | 3/4 |
+
+- Facts misses on test: LLY capex (reported under a tag outside the alias list, `PaymentsToAcquireOtherPropertyPlantAndEquipment`) and WMT revenue (the first alias, net sales, excludes membership income; the filing's total sits under `Revenues`). Both were left as is; the alias table was frozen after tune.
+- Text loses most on total assets (1/4 on test): the balance sheet number is a bare table cell, so a passage containing it rarely ranks in the top 4.
+- Tuning: one alias was added on the tune split (`PaymentsToAcquireProductiveAssets` for NVDA capex). The test split was run once; afterwards one label I had mis-read (WMT diluted EPS, basic read as diluted) was corrected and test re-run with aliases unchanged. The first run (21/24 facts) is kept in `facts_test_2026-12-06_firstrun.json`.
+- 24 questions per split over 16 filings is a small sample, and one fiscal year per filing. Percentages move 4 points per question.
+
 ### Answer quality (LLM judge, not yet run)
 
 Run `python evals/benchmark.py` to reproduce. Three configs evaluated against 30 ground-truth Q&A pairs (numeric, prose, table, cross-section, comparison categories).
@@ -166,9 +191,11 @@ Indexed filings live in `~/.sec-insight/chroma_db` (override with `SEC_INSIGHT_H
 python -m backend.cli list                                   # indexed filings + embedder
 python -m backend.cli ingest AAPL 10-K [--index 1] [--backend local|openai]
 python -m backend.cli search AAPL 10-K "What are Apple's main risk factors?" --k 8
+python -m backend.cli facts AAPL revenue net_income --fy 2024   # exact reported values from SEC XBRL, no index needed
+python -m backend.cli facts --metrics                           # metric aliases (or pass a raw us-gaap tag)
 ```
 
-Every command prints one JSON document to stdout; logs go to stderr. `search` returns the top `k` *distinct* parent passages, each with `section`, `section_item`, `rerank_score`, `rrf_score`, `text`, and `source` (ticker, form, filing date, collection, chunk id). It makes no LLM call. Exit code 2 means the ticker/form isn't indexed yet.
+Every command prints one JSON document to stdout; logs go to stderr. `search` returns the top `k` *distinct* parent passages, each with `section`, `section_item`, `rerank_score`, `rrf_score`, `text`, and `source` (ticker, form, filing date, collection, chunk id). It makes no LLM call. `facts` returns, per metric, the tag, period end, accession number and value for the last `--periods` filings (cached 24 h in `SEC_INSIGHT_FACTS_CACHE`). Exit code 2 means the ticker/form isn't indexed yet.
 
 ### Embedding backends
 

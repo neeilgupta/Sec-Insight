@@ -1,6 +1,6 @@
 ---
 name: sec-insight
-description: Answer questions about a US public company's SEC 10-K (annual) or 10-Q (quarterly) filing, citing the filing's own sections. Use when the user asks about a listed company's risk factors, revenue or segment results, margins, MD&A, liquidity and cash, debt, legal proceedings, business description, or wants two companies' filings compared ("What are NVDA's main risks?", "Compare AAPL and MSFT liquidity"). Retrieval runs locally (hybrid BM25 + vector search + cross-encoder reranking) with no API key. Not for stock prices, news, analyst estimates, or filings other than 10-K/10-Q.
+description: Answer questions about a US public company's SEC 10-K (annual) or 10-Q (quarterly) filing, citing the filing's own sections. Use when the user asks about a listed company's exact reported financials (revenue, net income, EPS, total assets, cash flow, capex), risk factors, segment results, margins, MD&A, liquidity and cash, debt, legal proceedings, business description, or wants two companies' filings compared ("What are NVDA's main risks?", "Compare AAPL and MSFT liquidity"). Retrieval runs locally (hybrid BM25 + vector search + cross-encoder reranking) with no API key. Not for stock prices, news, analyst estimates, or filings other than 10-K/10-Q.
 ---
 
 # SEC Insight: grounded answers from 10-K / 10-Q filings
@@ -79,6 +79,28 @@ Each result looks like this:
 
 `rerank_score` is a cross-encoder logit. Higher is more relevant, and a
 negative score usually means a weak match.
+
+## Exact numbers: facts
+
+For headline financials (revenue, net income, diluted EPS, total assets, operating cash flow, capex,
+buybacks, dividends, R&D, debt) ask `facts` first. It reads SEC's XBRL data directly, so the value is
+exactly what the company reported. No ingest or search is needed.
+
+```bash
+"$SKILL/scripts/run.sh" facts NVDA revenue net_income capex --fy 2026
+"$SKILL/scripts/run.sh" facts --metrics            # list metric aliases
+```
+
+Flags: `--fy YEAR` (the filing's fiscal year, e.g. 2026 for NVDA's year ended Jan 2026), `--periods N`
+(default 3), `--form 10-K|10-Q`, `--refresh` (ignore the 24 h cache). A raw us-gaap tag such as
+`PaymentsForRepurchaseOfCommonStock` also works as a metric. Values are in full units (dollars, not millions).
+
+- Cite the `tag`, the period `end`, and `accn` (the filing's accession number), e.g.
+  *(NVDA, Assets, as of 2026-01-25, accession 0001045810-26-000021)*.
+- Anything in `missing` has no matching tag for that filing: fall back to `search`.
+- Check the `tag` before trusting a total. A company can report net sales and total revenues under different
+  tags (Walmart's first revenue match excludes membership income), so say which line you quote.
+- Use `search` for context, segment numbers, and anything not tagged (deliveries, KPIs, explanations).
 
 ## 4. Answer: grounded only
 
