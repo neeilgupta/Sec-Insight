@@ -1,0 +1,325 @@
+[
+  {
+    "id": "t01",
+    "ticker": "HD",
+    "collection": "HD_10-K_2026-03-18",
+    "question": "What were Home Depot's net sales in fiscal 2025?",
+    "expected_answer": "$164.7 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "164,683",
+      "$164.7 billion"
+    ]
+  },
+  {
+    "id": "t02",
+    "ticker": "HD",
+    "collection": "HD_10-K_2026-03-18",
+    "question": "What was Home Depot's diluted earnings per share in fiscal 2025?",
+    "expected_answer": "$14.23",
+    "expected_source_section": "Consolidated Statements of Earnings",
+    "category": "table",
+    "evidence": [
+      "$ 14.23 $ 14.91 $ 15.11",
+      "$14.23 $14.91 $15.11",
+      "diluted earnings per share were $14.23"
+    ]
+  },
+  {
+    "id": "t03",
+    "ticker": "HD",
+    "collection": "HD_10-K_2026-03-18",
+    "question": "What risks does Home Depot describe about its supply chain?",
+    "expected_answer": "Supply chain disruptions affecting availability and distribution of merchandise",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "disruptions in our supply chain and other factors affecting the availability and distribution of our merchandise could adversely impact our business, financial results, and reputation",
+      "such disruptions may result, and on occasion have resulted, from damage or destruction to our distribution or fulfillment centers"
+    ]
+  },
+  {
+    "id": "t04",
+    "ticker": "PG",
+    "collection": "PG_10-K_2026-08-04",
+    "question": "What were Procter & Gamble's net sales in fiscal 2026?",
+    "expected_answer": "$87.0 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "87,032",
+      "$87.0 billion"
+    ]
+  },
+  {
+    "id": "t05",
+    "ticker": "PG",
+    "collection": "PG_10-K_2026-08-04",
+    "question": "What were the Beauty segment's net sales in fiscal 2026?",
+    "expected_answer": "$16.0 billion",
+    "expected_source_section": "Segment Results",
+    "category": "table",
+    "evidence": [
+      "16,023",
+      "beauty net sales increased 7% to $16.0 billion"
+    ]
+  },
+  {
+    "id": "t06",
+    "ticker": "PG",
+    "collection": "PG_10-K_2026-08-04",
+    "question": "What risks does P&G describe related to foreign currency exchange rates?",
+    "expected_answer": "Currency fluctuations could reduce the U.S. dollar value of sales, earnings and cash flows",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "our business is subject to numerous risks as a result of having significant operations and sales in international markets, including foreign currency fluctuations, currency exchange or pricing controls",
+      "fluctuations in exchange rates for foreign currencies have and could reduce the u.s. dollar value of sales, earnings and cash flows",
+      "the maturity cash outflows of foreign currency debt and derivative instruments could be adversely impacted by significant appreciation of foreign currency exchange rates"
+    ]
+  },
+  {
+    "id": "t07",
+    "ticker": "JNJ",
+    "collection": "JNJ_10-K_2026-02-11",
+    "question": "What were Johnson & Johnson's total sales in 2025?",
+    "expected_answer": "$94.2 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "94,193",
+      "$94.2 billion"
+    ]
+  },
+  {
+    "id": "t08",
+    "ticker": "JNJ",
+    "collection": "JNJ_10-K_2026-02-11",
+    "question": "What was Johnson & Johnson's effective tax rate in 2025?",
+    "expected_answer": "17.7%",
+    "expected_source_section": "Income Taxes note",
+    "category": "note",
+    "evidence": [
+      "effective income tax rate from continuing operations was 17.7% in 2025"
+    ]
+  },
+  {
+    "id": "t09",
+    "ticker": "JNJ",
+    "collection": "JNJ_10-K_2026-02-11",
+    "question": "How does Johnson & Johnson describe the talc litigation?",
+    "expected_answer": "Personal injury claims alleging talc causes cancer; restructuring, bankruptcy filings and settlement efforts",
+    "expected_source_section": "Legal Proceedings note",
+    "category": "prose",
+    "evidence": [
+      "defendant in numerous lawsuits arising out of the use of body powders containing talc",
+      "a significant number of personal injury claims alleging that talc causes cancer",
+      "became solely responsible for the talc-related liabilities of old jjci",
+      "following the 2021 corporate restructuring, debtor and the company attempted to achieve a full and comprehensive resolution of the talc-related liabilities",
+      "red river filed a voluntary petition with the united states bankruptcy court for the southern district of texas",
+      "the company's talc supplier, imerys talc america, inc., and two of its affiliates",
+      "entered into a global settlement agreement (the imerys settlement agreement)",
+      "body powders containing talc, primarily johnson's baby powder 74,360"
+    ]
+  },
+  {
+    "id": "t10",
+    "ticker": "CVX",
+    "collection": "CVX_10-K_2026-02-24",
+    "question": "What were Chevron's total revenues and other income in 2025?",
+    "expected_answer": "$189.0 billion",
+    "expected_source_section": "Consolidated Statement of Income",
+    "category": "numeric",
+    "evidence": [
+      "189,031"
+    ]
+  },
+  {
+    "id": "t11",
+    "ticker": "CVX",
+    "collection": "CVX_10-K_2026-02-24",
+    "question": "What were Chevron's capital expenditures in 2025?",
+    "expected_answer": "$17.3 billion",
+    "expected_source_section": "Liquidity / Cash Flows",
+    "category": "table",
+    "evidence": [
+      "capital expenditures ( 17,347 )",
+      "capital expenditures totaled $17.3 billion in 2025",
+      "capex for 2025 was $17.3 billion"
+    ]
+  },
+  {
+    "id": "t12",
+    "ticker": "CVX",
+    "collection": "CVX_10-K_2026-02-24",
+    "question": "What risks does Chevron describe related to climate change regulation?",
+    "expected_answer": "Legislation and regulation on GHG emissions could raise costs and reduce demand",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "chevron has experienced and may be further challenged by increases in the impacts of international and domestic legislation, regulation, or other government actions relating to ghg emissions",
+      "climate change-related legislation, regulation, or other government actions may curtail profitability",
+      "the ultimate impact of ghg emissions and climate change-related agreements, legislation, regulation, and government actions on the company's financial performance is highly uncertain"
+    ]
+  },
+  {
+    "id": "t13",
+    "ticker": "ADBE",
+    "collection": "ADBE_10-K_2026-01-15",
+    "question": "What was Adobe's total revenue in fiscal 2025?",
+    "expected_answer": "$23.8 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "23,769"
+    ]
+  },
+  {
+    "id": "t14",
+    "ticker": "ADBE",
+    "collection": "ADBE_10-K_2026-01-15",
+    "question": "What was Adobe's Digital Media segment revenue in fiscal 2025?",
+    "expected_answer": "$17.6 billion",
+    "expected_source_section": "Segment Information",
+    "category": "table",
+    "evidence": [
+      "17,649"
+    ]
+  },
+  {
+    "id": "t15",
+    "ticker": "ADBE",
+    "collection": "ADBE_10-K_2026-01-15",
+    "question": "What risks does Adobe describe related to artificial intelligence?",
+    "expected_answer": "AI development and use may cause reputational harm, liability and adverse financial results",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "issues relating to the development and use of ai in our solutions may result in reputational harm, liability and adverse business and financial results",
+      "as we offer more third-party ai models in our solutions, we face risks inherent",
+      "enables users of all skill levels to create and pro",
+      "it may be more difficult to protect our generative ai and related innovations"
+    ]
+  },
+  {
+    "id": "t16",
+    "ticker": "CRM",
+    "collection": "CRM_10-K_2026-03-02",
+    "question": "What were Salesforce's total revenues in fiscal 2026?",
+    "expected_answer": "$41.5 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "41,525"
+    ]
+  },
+  {
+    "id": "t17",
+    "ticker": "CRM",
+    "collection": "CRM_10-K_2026-03-02",
+    "question": "What was Salesforce's remaining performance obligation at the end of fiscal 2026?",
+    "expected_answer": "$72.4 billion",
+    "expected_source_section": "Revenues note",
+    "category": "note",
+    "evidence": [
+      "$ 35.1 $ 37.3 $ 72.4",
+      "total remaining performance obligation, which represents all future revenue under contract yet to be recognized, as of january 31, 2026 was approximately $72.4 billion"
+    ]
+  },
+  {
+    "id": "t18",
+    "ticker": "CRM",
+    "collection": "CRM_10-K_2026-03-02",
+    "question": "What risks does Salesforce describe about security breaches?",
+    "expected_answer": "Breaches could cause unauthorized access to customer data and make services seem insecure",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "cause unauthorized access to, disclosure, alteration, corruption, destruction or loss of customer data, our data or our it systems",
+      "our services may be perceived as insecure, customers may reduce or terminate",
+      "efforts by threat actors, including criminal organizations, state-sponsored actors and nation-states",
+      "the increasing complexity of our internal it systems as we integrate acquired businesses",
+      "no assurance that our insurance coverage will be sufficient in type or amount to cover the losses arising from a cybersecurity incident"
+    ]
+  },
+  {
+    "id": "t19",
+    "ticker": "NKE",
+    "collection": "NKE_10-K_2026-07-15",
+    "question": "What were NIKE's revenues in fiscal 2026?",
+    "expected_answer": "$46.4 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "46,398",
+      "nike, inc. revenues were $46.4 billion in fiscal 2026"
+    ]
+  },
+  {
+    "id": "t20",
+    "ticker": "NKE",
+    "collection": "NKE_10-K_2026-07-15",
+    "question": "What were NIKE Direct revenues in fiscal 2026?",
+    "expected_answer": "$17.7 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "table",
+    "evidence": [
+      "sales through nike direct 17,720 18,783",
+      "nike direct revenues were $17.7 billion in fiscal 2026"
+    ]
+  },
+  {
+    "id": "t21",
+    "ticker": "NKE",
+    "collection": "NKE_10-K_2026-07-15",
+    "question": "What risks does NIKE describe related to tariffs and trade?",
+    "expected_answer": "Changes in U.S. and foreign trade policy and tariffs could raise costs and trigger retaliation",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "changes in u.s. trade policies, including modifications to import tariffs and existing trade policies and agreements",
+      "tariffs and other changes in u.s. trade policy have and could in the future trigger retaliatory actions by affected countries",
+      "supply chain issues caused by factors, including geopolitical conflicts, tariffs and trade policies and pandemics",
+      "those relating to tariffs, import/export, trade, taxes, wages, labor and immigration"
+    ]
+  },
+  {
+    "id": "t22",
+    "ticker": "PEP",
+    "collection": "PEP_10-K_2026-02-03",
+    "question": "What was PepsiCo's net revenue in 2025?",
+    "expected_answer": "$93.9 billion",
+    "expected_source_section": "Results of Operations",
+    "category": "numeric",
+    "evidence": [
+      "93,925"
+    ]
+  },
+  {
+    "id": "t23",
+    "ticker": "PEP",
+    "collection": "PEP_10-K_2026-02-03",
+    "question": "What was PepsiCo's net cash provided by operating activities in 2025?",
+    "expected_answer": "$12.1 billion",
+    "expected_source_section": "Liquidity",
+    "category": "numeric",
+    "evidence": [
+      "12,087",
+      "net cash provided by operating activities was $12.1 billion"
+    ]
+  },
+  {
+    "id": "t24",
+    "ticker": "PEP",
+    "collection": "PEP_10-K_2026-02-03",
+    "question": "What risks does PepsiCo describe related to changing consumer preferences?",
+    "expected_answer": "Failure to anticipate shifts in consumer trends and preferences could hurt demand",
+    "expected_source_section": "Risk Factors",
+    "category": "prose",
+    "evidence": [
+      "consumer preferences continuously evolve due to a variety of factors, including: changes in consumer demographics",
+      "consumer preferences are also influenced by perception of our brand image or the brand images of our products"
+    ]
+  }
+]
