@@ -124,7 +124,14 @@ Numbers in filings sit in bare tables split from their headings, so text retriev
 | Split | Questions | Facts exact | Text hit |
 |---|---|---|---|
 | tune (8 filings) | 24 | 24 (100%) | 21 (88%) |
-| **test (8 other filings)** | 24 | **22 (92%)** | 19 (79%) |
+| test (8 other filings), pre-fix | 24 | 22 (92%) | 19 (79%) |
+| **fresh held-out (8 new companies, post-fix)** | 47 | **46 (98%)** | 36 (77%)† |
+
+† Text arm on the fresh set runs against a **local bge-small scratch index** (`--backend local`), not the OpenAI index used for the older rows, so the text columns aren't comparable across rows.
+
+**Fresh held-out** (`evals/facts_heldout.json`, `evals/results/facts_heldout_2026-12-06.json`, n=47): COST, KO, UNH, BAC, CAT, PFE, DIS, ORCL, none of them in the eval index or used for tuning. Labels were read off each filing's statements before the alias changes below, and the set was run once. BAC has no capex line, so it has 5 questions; the other seven have 6. By metric (facts / text): revenue 8/8 / 6/8, net income 7/8 / 6/8, diluted EPS 8/8 / 8/8, total assets 8/8 / 2/8, operating cash flow 8/8 / 8/8, capex 7/7 / 6/7. The one facts miss is CAT net income: Caterpillar tags no `NetIncomeLoss` for FY2025, so the alias falls back to `ProfitLoss` (8,882, profit including noncontrolling interests) instead of the 8,884 attributable to common stockholders. Left as is, since aliases were frozen before the run.
+
+Fixes made after the test-split misses (all tuned on the 48 older questions, which are now tuning data: 46/48 before, 48/48 after): `Revenues` now comes before `RevenueFromContractWithCustomerExcludingAssessedTax` (WMT total, not net sales; a "largest value per filing" rule scored the same on revenue, so the simpler reorder was kept), `PaymentsToAcquireOtherPropertyPlantAndEquipment` is a capex fallback (LLY), a 10-K/A for the same period replaces the original instead of adding a second row (`amended: true`), and `--periods 0` now returns a JSON usage error.
 
 Test split by metric (4 questions each; `evals/results/facts_test_2026-12-06.json`):
 
@@ -137,7 +144,7 @@ Test split by metric (4 questions each; `evals/results/facts_test_2026-12-06.jso
 | operating cash flow | 4/4 | 4/4 |
 | capex | 3/4 | 3/4 |
 
-- Facts misses on test: LLY capex (reported under a tag outside the alias list, `PaymentsToAcquireOtherPropertyPlantAndEquipment`) and WMT revenue (the first alias, net sales, excludes membership income; the filing's total sits under `Revenues`). Both were left as is; the alias table was frozen after tune.
+- Facts misses on test: LLY capex (reported under a tag outside the alias list, `PaymentsToAcquireOtherPropertyPlantAndEquipment`) and WMT revenue (the first alias, net sales, excludes membership income; the filing's total sits under `Revenues`). Both were left as is at the time; the alias table was frozen after tune, and both are fixed in the follow-up below.
 - Text loses most on total assets (1/4 on test): the balance sheet number is a bare table cell, so a passage containing it rarely ranks in the top 4.
 - Tuning: one alias was added on the tune split (`PaymentsToAcquireProductiveAssets` for NVDA capex). The test split was run once; afterwards one label I had mis-read (WMT diluted EPS, basic read as diluted) was corrected and test re-run with aliases unchanged. The first run (21/24 facts) is kept in `facts_test_2026-12-06_firstrun.json`.
 - 24 questions per split over 16 filings is a small sample, and one fiscal year per filing. Percentages move 4 points per question.

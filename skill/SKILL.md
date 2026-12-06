@@ -97,9 +97,13 @@ Flags: `--fy YEAR` (the filing's fiscal year, e.g. 2026 for NVDA's year ended Ja
 
 - Cite the `tag`, the period `end`, and `accn` (the filing's accession number), e.g.
   *(NVDA, Assets, as of 2026-01-25, accession 0001045810-26-000021)*.
+- Each value has an `amended` flag. When a 10-K/A restates a period, you get one row for that period (the
+  latest filing wins) with `amended: true`; say so when you quote it.
+- Capex can come from several tags (`PaymentsToAcquirePropertyPlantAndEquipment`,
+  `...ProductiveAssets`, `...OtherPropertyPlantAndEquipment`), so cite the `tag` you got.
 - Anything in `missing` has no matching tag for that filing: fall back to `search`.
 - Check the `tag` before trusting a total. A company can report net sales and total revenues under different
-  tags (Walmart's first revenue match excludes membership income), so say which line you quote.
+  tags (a net-sales tag can exclude membership or other income; the revenue alias now tries the total `Revenues` tag first), so say which line you quote.
 - Use `search` for context, segment numbers, and anything not tagged (deliveries, KPIs, explanations).
 
 ## 4. Answer: grounded only
