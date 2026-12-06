@@ -255,3 +255,60 @@ def test_n_candidates_caps_each_retriever(monkeypatch):
     assert len(bm25) == 3
     assert len(vector) == 3
     assert col.query_calls[-1]["n_results"] == 3
+
+
+# ---------------------------------------------------------------------------
+# section boost
+# ---------------------------------------------------------------------------
+
+
+class SectionCollection(FakeCollection):
+    """FakeCollection whose get(where=...) filters on section_item."""
+
+    def get(self, ids=None, where=None, include=None):
+        if where is None:
+            return super().get(ids=ids, include=include)
+        found = [
+            i for i, m in zip(self._ids, self._metadatas)
+            if m.get("section_item") == where["section_item"]
+        ]
+        return {"ids": found}
+
+
+def _section_col():
+    ids = ["c1", "c2", "c3"]
+    metas = [{"section_item": "7"}, {"section_item": "1A"}, {"section_item": "1A"}]
+    # c3 is in Item 1A but neither retriever returns it
+    return SectionCollection("col-s", ids, ["alpha", "beta", "gamma"], metas, vector_ids=["c1", "c2"])
+
+
+def _scores(results):
+    return {r["chunk_id"]: r["rrf_score"] for r in results}
+
+
+@pytest.mark.parametrize("query,item", [
+    ("Risk factors?", "1A"), ("per Item 1A", "1A"), ("in the MD&A", "7"),
+    ("management discussion", "7"), ("capital expenditures", "7"), ("liquidity", "7"),
+    ("legal proceedings", "3"), ("the properties section", "2"), ("total revenue", None),
+])
+def test_detect_section_maps_keyword_to_item(query, item):
+    assert hs._detect_section(query) == item
+
+
+def test_section_boost_adds_bonus_only_to_existing_candidates(monkeypatch):
+    _patch(monkeypatch, _section_col())
+
+    off = _scores(hs.hybrid_search("risk factors", "any", section_boost=False))
+    on = _scores(hs.hybrid_search("risk factors", "any"))
+
+    assert set(on) == set(off) == {"c1", "c2"}
+    assert on["c1"] == off["c1"]
+    assert on["c2"] == pytest.approx(off["c2"] + 1.0 / (hs.RRF_K + 1))
+
+
+def test_section_boost_not_applied_to_single_retriever_modes(monkeypatch):
+    _patch(monkeypatch, _section_col())
+
+    results = hs.hybrid_search("risk factors", "any", mode="vector")
+
+    assert _scores(results)["c2"] == pytest.approx(1.0 / (hs.RRF_K + 2))

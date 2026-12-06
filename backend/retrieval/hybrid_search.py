@@ -58,25 +58,25 @@ def _clearbm25_cache() -> None:
     _BM25_CACHE.clear()
 
 
-# Maps lowercase query substrings → heading substrings to boost from Chroma
+# Maps lowercase query substrings -> section_item to boost
 _SECTION_BOOST: dict[str, str] = {
-    "risk factor": "Risk Factor",
-    "item 1a": "Risk Factor",
-    "management discussion": "Management",
-    "md&a": "Management",
-    "capital expenditure": "Capital Expenditure",
-    "liquidity": "Liquidity",
-    "properties": "Properties",
-    "legal proceeding": "Legal",
+    "risk factor": "1A",
+    "item 1a": "1A",
+    "management discussion": "7",
+    "md&a": "7",
+    "capital expenditure": "7",
+    "liquidity": "7",
+    "properties": "2",
+    "legal proceeding": "3",
 }
 
 
 def _detect_section(query: str) -> str | None:
-    """Return a heading substring to boost if query targets a known 10-K section."""
+    """Return the section_item to boost if query names a known 10-K section."""
     q = query.lower()
-    for keyword, heading_fragment in _SECTION_BOOST.items():
+    for keyword, item in _SECTION_BOOST.items():
         if keyword in q:
-            return heading_fragment
+            return item
     return None
 
 
@@ -106,6 +106,7 @@ def hybrid_search(
     top_k: int = 20,
     mode: str = "hybrid",
     n_candidates: int | None = None,
+    section_boost: bool = True,
 ) -> list[dict]:
     """Hybrid BM25 + vector search merged with Reciprocal Rank Fusion.
 
@@ -114,10 +115,12 @@ def hybrid_search(
         collection_name: Chroma collection (e.g. ``"AAPL_10K_2024-09-28"``).
         top_k: Number of merged results to return (default 20).
         mode: "hybrid" (default), or "vector" / "bm25" for single-retriever
-            ablations. The section boost applies in "hybrid" only.
+            ablations.
 
         n_candidates: Per-retriever candidate depth, overriding
             BM25_CANDIDATES / VECTOR_CANDIDATES.
+        section_boost: When the query names a section, add a rank-1 RRF
+            bonus to retrieved candidates from that item ("hybrid" only).
 
     Returns:
         List of dicts with keys: ``chunk_id``, ``text``, ``metadata``,
@@ -208,25 +211,14 @@ def hybrid_search(
     # ------------------------------------------------------------------
     # 4b. Section-aware boost
     # ------------------------------------------------------------------
-    section_fragment = _detect_section(query) if mode == "hybrid" else None
-    if section_fragment:
-        try:
-            boosted = collection.get(
-                where={"heading": {"$contains": section_fragment}},
-                include=[],
-            )
-            boost_score = 1.0 / (RRF_K + 1)  # rank-1 equivalent
-            added = 0
-            for id_ in boosted["ids"]:
-                if id_ not in rrf_scores:
-                    rrf_scores[id_] = boost_score
-                    added += 1
-            logger.info(
-                "section_boost | fragment=%r | boosted=%d new chunks",
-                section_fragment, added,
-            )
-        except Exception:
-            logger.warning("section_boost failed for fragment=%r", section_fragment)
+    section = _detect_section(query) if section_boost and mode == "hybrid" else None
+    if section:
+        # A bonus for candidates already retrieved; never adds new ones.
+        in_section = collection.get(where={"section_item": section}, include=[])["ids"]
+        boosted = rrf_scores.keys() & set(in_section)
+        for id_ in boosted:
+            rrf_scores[id_] += 1.0 / (RRF_K + 1)
+        logger.info("section_boost | item=%s | boosted=%d", section, len(boosted))
 
     sorted_ids = sorted(rrf_scores, key=lambda x: rrf_scores[x], reverse=True)
     top_ids = sorted_ids[:top_k]
