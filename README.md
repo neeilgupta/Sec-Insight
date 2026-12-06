@@ -40,7 +40,6 @@ graph LR
 | **Local-first embeddings** | `BAAI/bge-small-en-v1.5` by default, no API key; OpenAI `text-embedding-3-small` optional. Each collection records its embedder, so query and index vectors always come from the same model |
 | **Cross-encoder reranking** | ms-marco-MiniLM-L-6-v2 re-scores the top-50 candidates (20 in the web app) |
 | **Small-to-big retrieval** | Embed 512-token child chunks, feed 2048-token parent chunks to LLM |
-| **Section-aware boost** | Queries naming a section (risk factors, MD&A) give candidates from that item a ranking bonus; no measured effect on results (see Benchmark results) |
 | **Source highlighting** | UI shows the exact paragraph the answer came from with rerank scores |
 | **Structured output** | `/structured_query` endpoint returns typed JSON (Instructor + Pydantic) |
 | **RAGAS eval harness** | Faithfulness + context precision over 30 ground-truth Q&A pairs |
@@ -64,7 +63,7 @@ n=30 questions over 8 10-K filings; a hit is a returned parent passage containin
 | local | vector+rerank | 37% | 67% | 73% [57–87] | 83% | 0.525 | 87% |
 | local | hybrid+rerank | 40% | 60% | 73% [57–87] | 83% | 0.538 | 87% |
 
-`hybrid+rerank` is what the CLI and agent skill run; local embeddings are their default. Pool hit is the share of questions with a relevant passage among the 20 candidates given to the reranker. This table was measured with 20 candidates and no section boost; the CLI now uses 50 (next section).
+`hybrid+rerank` is what the CLI and agent skill run; local embeddings are their default. Pool hit is the share of questions with a relevant passage among the 20 candidates given to the reranker. This table was measured with 20 candidates; the CLI now uses 50 (next section).
 
 How to read it:
 
@@ -78,9 +77,9 @@ Reproduce:
 
 ```bash
 python evals/retrieval_eval.py check-labels
-python evals/retrieval_eval.py run --label openai --pool 20 --no-section-boost --out openai.json
+python evals/retrieval_eval.py run --label openai --pool 20 --out openai.json
 python scripts/reembed_local.py --dst /tmp/chroma_local --collections <the 8 collections in ground_truth.json>
-python evals/retrieval_eval.py run --label local --chroma-path /tmp/chroma_local --pool 20 --no-section-boost --out local.json
+python evals/retrieval_eval.py run --label local --chroma-path /tmp/chroma_local --pool 20 --out local.json
 python evals/retrieval_eval.py table openai.json local.json
 ```
 
@@ -101,7 +100,7 @@ With 20 candidates, 3 (openai) and 4 (local) of the 30 questions never reached t
 
 - On held-out questions the gain at R@5 is one question with OpenAI embeddings and none with local embeddings, with no losses. That is too small to be significant.
 - Also tried: detecting subsection headings at ingest and putting them on table chunks. At 50 candidates it found no additional answers and R@1 fell from 40% to 30% on the tuning questions, so it is off (`retrieval_hdr_*.json`, produced at the commit recorded in each file).
-- The section boost was measured on and off with the 30 tuning questions plus 8 that name a section (`evals/section_questions.json`). It changed which candidates reached the reranker but no final rank, with either embedder (`boost_*.json`).
+- The section boost was measured on and off with the 30 tuning questions plus 8 that name a section (`evals/section_questions.json`). It changed which candidates reached the reranker but no final rank, with either embedder (`boost_*.json`), so it was removed.
 
 ### Token cost
 

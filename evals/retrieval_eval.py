@@ -105,7 +105,7 @@ def bootstrap_ci(hits: list, n_resamples: int = 2000, seed: int = 0) -> tuple[fl
     return float(means[int(0.025 * n_resamples)]), float(means[int(0.975 * n_resamples) - 1])
 
 
-def retrieve(question, collection, arm, k=10, search_fn=None, rerank_fn=None, pool=RERANK_POOL, section_boost=True) -> dict:
+def retrieve(question, collection, arm, k=10, search_fn=None, rerank_fn=None, pool=RERANK_POOL) -> dict:
     """Top-k distinct parent passages for one arm.
 
     Returns ``{"passages": [...], "pool": [...] | None}``; ``pool`` holds the
@@ -116,9 +116,8 @@ def retrieve(question, collection, arm, k=10, search_fn=None, rerank_fn=None, po
     mode, use_rerank = ARMS[arm]
     if search_fn is None:
         from backend.retrieval.hybrid_search import hybrid_search as search_fn
-    extra = {} if section_boost else {"section_boost": False}
     candidates = search_fn(
-        question, collection, top_k=pool if use_rerank else PLAIN_POOL, mode=mode, **extra
+        question, collection, top_k=pool if use_rerank else PLAIN_POOL, mode=mode
     )
     # BM25 can legitimately match nothing; the other modes can't on a real index.
     if not candidates and mode != "bm25":
@@ -135,13 +134,11 @@ def retrieve(question, collection, arm, k=10, search_fn=None, rerank_fn=None, po
     return {"passages": distinct_parents(ranked, k), "pool": seen}
 
 
-def run(questions, arms, k=10, search_fn=None, rerank_fn=None, pool=RERANK_POOL,
-        section_boost=True) -> dict:
+def run(questions, arms, k=10, search_fn=None, rerank_fn=None, pool=RERANK_POOL) -> dict:
     rows = []
     for arm in arms:
         for q in questions:
-            out = retrieve(q["question"], q["collection"], arm, k, search_fn, rerank_fn, pool,
-                           section_boost)
+            out = retrieve(q["question"], q["collection"], arm, k, search_fn, rerank_fn, pool)
             seen = out["pool"]
             rows.append(
                 {
@@ -443,14 +440,13 @@ def _cmd_run(args) -> int:
     if wrong:
         sys.exit(f"--label {args.label} but these collections differ: {wrong}")
 
-    out = run(questions, args.arms, pool=args.pool, section_boost=not args.no_section_boost)
+    out = run(questions, args.arms, pool=args.pool)
     result = {
         "date": datetime.date.today().isoformat(),
         **_git_info(),
         "label": args.label,
         "gt": Path(args.gt).name,
         "pool": args.pool,
-        "section_boost": not args.no_section_boost,
         "chroma_path": recorded_path(path),
         "collections": embedders,
         **out,
@@ -601,7 +597,6 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--out", required=True)
     r.add_argument("--gt", default=str(GROUND_TRUTH))
     r.add_argument("--pool", type=int, default=RERANK_POOL, help="children the reranker sees")
-    r.add_argument("--no-section-boost", action="store_true")
     r.set_defaults(func=_cmd_run)
     d = sub.add_parser("dump", help="cache reranked candidates (holds filing text: keep in scratch)")
     d.add_argument("--label", required=True, choices=["openai", "local"])

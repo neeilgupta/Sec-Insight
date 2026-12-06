@@ -12,10 +12,9 @@ one interview question.
 This script re-runs hybrid_search's own code path (same _BM25_CACHE,
 _tokenize, _embed, and Chroma collection) but times each stage separately,
 which hybrid_search() itself doesn't expose. It does not re-time the RRF
-merge or the section-boost lookup — RRF is pure in-memory list work with no
-I/O, and the section boost is a no-op on every pre-1d collection (empty
-`heading`, decision d in docs/handoff-1c.md), so neither would tell you
-anything about the local-vs-network tradeoff this script exists to measure.
+merge: that is pure in-memory list work with no I/O, so it would tell you
+nothing about the local-vs-network tradeoff this script exists to measure.
+(The section boost it also skipped has since been removed.)
 
 Usage:
     ./.venv/bin/python scripts/bench_retrieval.py --collection JPM_10-K_2026-02-13 --queries 20

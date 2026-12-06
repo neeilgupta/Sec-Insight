@@ -58,28 +58,6 @@ def _clearbm25_cache() -> None:
     _BM25_CACHE.clear()
 
 
-# Maps lowercase query substrings -> section_item to boost
-_SECTION_BOOST: dict[str, str] = {
-    "risk factor": "1A",
-    "item 1a": "1A",
-    "management discussion": "7",
-    "md&a": "7",
-    "capital expenditure": "7",
-    "liquidity": "7",
-    "properties": "2",
-    "legal proceeding": "3",
-}
-
-
-def _detect_section(query: str) -> str | None:
-    """Return the section_item to boost if query names a known 10-K section."""
-    q = query.lower()
-    for keyword, item in _SECTION_BOOST.items():
-        if keyword in q:
-            return item
-    return None
-
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -106,7 +84,6 @@ def hybrid_search(
     top_k: int = 20,
     mode: str = "hybrid",
     n_candidates: int | None = None,
-    section_boost: bool = True,
 ) -> list[dict]:
     """Hybrid BM25 + vector search merged with Reciprocal Rank Fusion.
 
@@ -119,8 +96,6 @@ def hybrid_search(
 
         n_candidates: Per-retriever candidate depth, overriding
             BM25_CANDIDATES / VECTOR_CANDIDATES.
-        section_boost: When the query names a section, add a rank-1 RRF
-            bonus to retrieved candidates from that item ("hybrid" only).
 
     Returns:
         List of dicts with keys: ``chunk_id``, ``text``, ``metadata``,
@@ -207,18 +182,6 @@ def hybrid_search(
         rrf_scores[id_] = rrf_scores.get(id_, 0.0) + 1.0 / (RRF_K + rank + 1)
     for rank, id_ in enumerate(vector_ids):
         rrf_scores[id_] = rrf_scores.get(id_, 0.0) + 1.0 / (RRF_K + rank + 1)
-
-    # ------------------------------------------------------------------
-    # 4b. Section-aware boost
-    # ------------------------------------------------------------------
-    section = _detect_section(query) if section_boost and mode == "hybrid" else None
-    if section:
-        # A bonus for candidates already retrieved; never adds new ones.
-        in_section = collection.get(where={"section_item": section}, include=[])["ids"]
-        boosted = rrf_scores.keys() & set(in_section)
-        for id_ in boosted:
-            rrf_scores[id_] += 1.0 / (RRF_K + 1)
-        logger.info("section_boost | item=%s | boosted=%d", section, len(boosted))
 
     sorted_ids = sorted(rrf_scores, key=lambda x: rrf_scores[x], reverse=True)
     top_ids = sorted_ids[:top_k]

@@ -202,18 +202,3 @@ def test_run_parser_defaults_pool_and_ground_truth():
 
     assert rv.RERANK_POOL == DEFAULT_CANDIDATES == 50
     assert args.gt == str(rv.GROUND_TRUTH)
-
-
-def test_retrieve_can_switch_section_boost_off():
-    seen = []
-
-    def search(question, collection, top_k=20, mode="hybrid", section_boost=True):
-        seen.append(section_boost)
-        return [_hit(0, "a")]
-
-    rv.retrieve("q", "C", "hybrid", search_fn=search)
-    rv.retrieve("q", "C", "hybrid", search_fn=search, section_boost=False)
-
-    assert seen == [True, False]
-    args = rv.build_parser().parse_args(["run", "--label", "openai", "--out", "o", "--no-section-boost"])
-    assert args.no_section_boost
