@@ -37,7 +37,7 @@ METRICS: dict[str, list[str]] = {
     "stockholders_equity": ["StockholdersEquity"],
     "cash": ["CashAndCashEquivalentsAtCarryingValue"],
     "operating_cash_flow": ["NetCashProvidedByUsedInOperatingActivities"],
-    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment"],
+    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
     "rd_expense": ["ResearchAndDevelopmentExpense"],
     "buybacks": ["PaymentsForRepurchaseOfCommonStock"],
     "dividends": ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"],

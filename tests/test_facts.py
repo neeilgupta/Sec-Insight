@@ -204,3 +204,10 @@ def test_xom_uses_override_cik(tmp_path):
 def test_unknown_ticker_raises_value_error(tmp_path):
     with pytest.raises(ValueError):
         fetch(tmp_path, mock_client([]), ticker="ZZZZ")
+
+
+def test_capex_falls_back_to_productive_assets_tag():
+    # NVDA tags "purchases related to property and equipment and intangible assets" this way
+    data = cf({"PaymentsToAcquireProductiveAssets": [fact("2026-01-25", 6042, start="2025-01-27")]})
+    r = select_facts(data, "capex")
+    assert r["tag"] == "PaymentsToAcquireProductiveAssets" and r["values"][0]["value"] == 6042
