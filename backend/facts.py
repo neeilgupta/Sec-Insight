@@ -23,8 +23,8 @@ SEC_COMPANYFACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}
 
 METRICS: dict[str, list[str]] = {
     "revenue": [
-        "RevenueFromContractWithCustomerExcludingAssessedTax",
         "Revenues",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
         "SalesRevenueNet",
         "RevenuesNetOfInterestExpense",
     ],
@@ -38,7 +38,11 @@ METRICS: dict[str, list[str]] = {
     "stockholders_equity": ["StockholdersEquity"],
     "cash": ["CashAndCashEquivalentsAtCarryingValue"],
     "operating_cash_flow": ["NetCashProvidedByUsedInOperatingActivities"],
-    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+    "capex": [
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+        "PaymentsToAcquireOtherPropertyPlantAndEquipment",
+    ],
     "rd_expense": ["ResearchAndDevelopmentExpense"],
     "buybacks": ["PaymentsForRepurchaseOfCommonStock"],
     "dividends": ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"],

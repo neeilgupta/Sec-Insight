@@ -126,7 +126,7 @@ def test_amended_form_accepted():
 def test_metrics_table_has_expected_keys():
     for k in ("revenue", "net_income", "eps_diluted", "total_assets", "operating_cash_flow", "capex"):
         assert METRICS[k]
-    assert facts.METRICS["revenue"][0] == "RevenueFromContractWithCustomerExcludingAssessedTax"
+    assert facts.METRICS["revenue"][0] == "Revenues"
 
 
 # ---- fetch + cache (no network: httpx.MockTransport) ----
@@ -257,3 +257,27 @@ def test_amendment_with_different_end_stays_separate():
         fact("2023-09-30", 250, start="2022-10-01", accn="AMND", fy=2023, form="10-K/A", filed="2025-02-01"),
     ]})
     assert len(select_facts(data, "revenue")["values"]) == 2
+
+
+def test_total_revenue_tag_beats_net_sales_tag_in_one_filing():
+    # WMT-shaped: both tags in one accession; `Revenues` is the total, the contract tag is net sales only.
+    data = cf({
+        "RevenueFromContractWithCustomerExcludingAssessedTax": [fact("2026-01-31", 706, start="2025-02-01")],
+        "Revenues": [fact("2026-01-31", 713, start="2025-02-01")],
+    })
+    top = select_facts(data, "revenue")["values"][0]
+    assert top["value"] == 713 and top["tag"] == "Revenues"
+
+
+def test_capex_falls_back_to_other_ppe_payments_tag():
+    # LLY-shaped: only the "other PP&E" tag reported.
+    data = cf({"PaymentsToAcquireOtherPropertyPlantAndEquipment": [fact("2025-12-31", 7841, start="2025-01-01")]})
+    assert select_facts(data, "capex")["values"][0]["value"] == 7841
+
+
+def test_capex_prefers_ppe_tag_over_other_ppe_tag():
+    data = cf({
+        "PaymentsToAcquirePropertyPlantAndEquipment": [fact("2025-12-31", 100, start="2025-01-01")],
+        "PaymentsToAcquireOtherPropertyPlantAndEquipment": [fact("2025-12-31", 7, start="2025-01-01")],
+    })
+    assert select_facts(data, "capex")["values"][0]["value"] == 100

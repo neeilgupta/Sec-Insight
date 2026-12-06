@@ -267,7 +267,7 @@ def test_facts_lists_metrics_without_network(monkeypatch, capsys):
     monkeypatch.setenv("SEC_USER_AGENT", "")
     _stub_facts(monkeypatch, exc=AssertionError("network used"))
     code, out = _run(capsys, "facts", "--metrics")
-    assert code == 0 and out["metrics"]["revenue"][0].startswith("RevenueFromContract")
+    assert code == 0 and out["metrics"]["revenue"][0] == "Revenues"
 
 
 def test_facts_requires_user_agent(monkeypatch, capsys):
