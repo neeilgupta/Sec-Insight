@@ -9,7 +9,16 @@
 
 from __future__ import annotations
 
+import json
+import os
+import time
 from datetime import date
+
+import httpx
+
+from backend.ingestion.edgar_fetcher import _get_cik
+
+SEC_COMPANYFACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
 
 METRICS: dict[str, list[str]] = {
     "revenue": [
@@ -109,3 +118,44 @@ def select_facts(
             for tag, f in rows
         ],
     }
+
+
+async def fetch_company_facts(
+    ticker: str,
+    user_agent: str,
+    cache_dir: str,
+    *,
+    refresh: bool = False,
+    client: httpx.AsyncClient | None = None,
+    max_age_s: float = 86400,
+) -> dict:
+    """Company facts JSON for a ticker, cached on disk for `max_age_s`.
+
+    The CIK lookup runs even on a cache hit: tickers in edgar_fetcher._CIK_OVERRIDES need no request,
+    others fetch the tickers map (small, acceptable).
+    """
+    own = client is None
+    if own:
+        client = httpx.AsyncClient(
+            headers={"User-Agent": user_agent, "Accept-Encoding": "gzip, deflate"},
+            follow_redirects=True,
+            timeout=30.0,
+        )
+    try:
+        cik = await _get_cik(ticker.upper(), client)
+        path = os.path.join(cache_dir, f"CIK{cik:010d}.json")
+        if not refresh and os.path.exists(path) and time.time() - os.path.getmtime(path) < max_age_s:
+            with open(path) as fh:
+                return json.load(fh)
+        resp = await client.get(SEC_COMPANYFACTS_URL.format(cik=cik))
+        resp.raise_for_status()
+        data = resp.json()
+        os.makedirs(cache_dir, exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(data, fh)
+        os.replace(tmp, path)
+        return data
+    finally:
+        if own:
+            await client.aclose()

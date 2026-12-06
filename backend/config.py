@@ -26,6 +26,7 @@ EMBEDDING_BACKEND: str = os.environ.get("EMBEDDING_BACKEND", "local").strip().lo
 LOCAL_EMBED_MODEL: str = os.environ.get("LOCAL_EMBED_MODEL", "BAAI/bge-small-en-v1.5")
 OPENAI_EMBED_MODEL: str = "text-embedding-3-small"
 CHROMA_PATH: str = os.path.expanduser(os.environ.get("SEC_INSIGHT_CHROMA_PATH", "./chroma_db"))
+FACTS_CACHE_PATH: str = os.path.expanduser(os.environ.get("SEC_INSIGHT_FACTS_CACHE", "~/.sec-insight/facts_cache"))
 
 # Children handed to the reranker. Measured in README "Candidate pool".
 RERANK_CANDIDATES = 50

@@ -127,3 +127,80 @@ def test_metrics_table_has_expected_keys():
     for k in ("revenue", "net_income", "eps_diluted", "total_assets", "operating_cash_flow", "capex"):
         assert METRICS[k]
     assert facts.METRICS["revenue"][0] == "RevenueFromContractWithCustomerExcludingAssessedTax"
+
+
+# ---- fetch + cache (no network: httpx.MockTransport) ----
+import asyncio
+import json
+import os
+import time
+
+import httpx
+
+COMPANY = {"cik": 320193, "entityName": "Apple Inc.", "facts": {"us-gaap": {}}}
+
+
+def mock_client(requests: list[str], *, status: int = 200):
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        requests.append(url)
+        if "company_tickers" in url:
+            return httpx.Response(200, json={"0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple"}})
+        return httpx.Response(status, json=COMPANY)
+
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+def fetch(tmp_path, client, ticker="AAPL", **kw):
+    return asyncio.run(facts.fetch_company_facts(ticker, "Test Bot test@example.com", str(tmp_path), client=client, **kw))
+
+
+def facts_requests(reqs):
+    return [u for u in reqs if "companyfacts" in u]
+
+
+def test_fetch_writes_cache_and_reuses_it(tmp_path):
+    reqs: list[str] = []
+    client = mock_client(reqs)
+    assert fetch(tmp_path, client)["entityName"] == "Apple Inc."
+    assert (tmp_path / "CIK0000320193.json").exists()
+    assert fetch(tmp_path, client)["cik"] == 320193
+    assert len(facts_requests(reqs)) == 1
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_refresh_refetches(tmp_path):
+    reqs: list[str] = []
+    client = mock_client(reqs)
+    fetch(tmp_path, client)
+    fetch(tmp_path, client, refresh=True)
+    assert len(facts_requests(reqs)) == 2
+
+
+def test_stale_cache_refetches(tmp_path):
+    reqs: list[str] = []
+    client = mock_client(reqs)
+    fetch(tmp_path, client)
+    old = time.time() - 2 * 86400
+    os.utime(tmp_path / "CIK0000320193.json", (old, old))
+    fetch(tmp_path, client)
+    assert len(facts_requests(reqs)) == 2
+
+
+def test_404_raises_http_status_error(tmp_path):
+    with pytest.raises(httpx.HTTPStatusError):
+        fetch(tmp_path, mock_client([], status=404))
+    assert not list(tmp_path.glob("CIK*.json"))
+
+
+def test_xom_uses_override_cik(tmp_path):
+    reqs: list[str] = []
+    fetch(tmp_path, mock_client(reqs), ticker="xom")
+    assert any("CIK0000034088" in u for u in facts_requests(reqs))
+    assert not any("company_tickers" in u for u in reqs)
+    assert json.loads((tmp_path / "CIK0000034088.json").read_text())["cik"] == 320193
+
+
+def test_unknown_ticker_raises_value_error(tmp_path):
+    with pytest.raises(ValueError):
+        fetch(tmp_path, mock_client([]), ticker="ZZZZ")
