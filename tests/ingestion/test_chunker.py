@@ -264,7 +264,9 @@ def test_looks_like_heading_rejects_non_headings(text):
 
 
 def _chunk(elements):
-    return chunk_elements(elements, ticker="AAPL", filing_type="10-K", filing_date="2024-09-28")
+    return chunk_elements(
+        elements, ticker="AAPL", filing_type="10-K", filing_date="2024-09-28", detect_headings=True
+    )
 
 
 TABLE_BODY = "Federal | 10,930 | 9,200 | 8,100\nState | 2,100 | 1,900 | 1,700\nForeign | 8,765 | 7,000 | 6,000"
@@ -321,3 +323,14 @@ def test_heading_does_not_rescue_a_layout_table():
     chunks = _chunk([_prose("A Fairly Long Section Heading About Many Different Things"), _table("Page 44")])
 
     assert not [c for c in chunks if c.metadata["is_table"]]
+
+
+def test_heading_detection_is_off_by_default():
+    """Measured: no recall gain at pool 50 and lower R@1, so it stays opt-in."""
+    chunks = chunk_elements(
+        [_prose("NOTE 11 \u2014 INCOME TAXES"), _table(TABLE_BODY)],
+        ticker="AAPL", filing_type="10-K", filing_date="2024-09-28",
+    )
+
+    assert all(c.metadata["heading"] == "" for c in chunks)
+    assert not any(c.child_text.startswith("NOTE 11") for c in chunks if c.metadata["is_table"])

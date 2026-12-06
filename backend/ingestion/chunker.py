@@ -281,6 +281,7 @@ def _flush_table(
     filing_type: str,
     filing_date: str,
     chunk_index: int,
+    prefix_heading: bool = False,
 ) -> tuple[list[Chunk], int]:
     meta = element.get("metadata", {})
     page_number = meta.get("page_number", "unknown")
@@ -298,7 +299,7 @@ def _flush_table(
         return [], chunk_index
 
     children = _split_table(parent_text)
-    if heading and heading not in caption:
+    if prefix_heading and heading and heading not in caption:
         parent_text = _truncate(f"{heading}\n{parent_text}", PARENT_MAX_TOKENS)
         children = [f"{heading}\n{child}" for child in children]
     parent_id = str(uuid4())
@@ -338,6 +339,7 @@ def chunk_elements(
     ticker: str,
     filing_type: str,
     filing_date: str,
+    detect_headings: bool = False,
 ) -> list[Chunk]:
     """Convert a list of Unstructured element dicts into Chunk objects.
 
@@ -347,6 +349,10 @@ def chunk_elements(
         ticker: Stock ticker, e.g. ``"AAPL"``.
         filing_type: ``"10-K"`` or ``"10-Q"``.
         filing_date: ISO date string, e.g. ``"2024-09-28"``.
+
+        detect_headings: Treat heading-like non-Title elements as headings and
+            prefix them to tables. Off by default: in the 2026-12-05 retrieval
+            eval it added no recall at pool 50 and lowered R@1.
 
     Returns:
         List of :class:`Chunk` objects ready for embedding.
@@ -388,7 +394,8 @@ def chunk_elements(
             # Isolate table into its own parent, under the now-current section
             new_chunks, chunk_index = _flush_table(
                 element, current_heading, current_item, current_title, caption,
-                ticker, filing_type, filing_date, chunk_index
+                ticker, filing_type, filing_date, chunk_index,
+                prefix_heading=detect_headings,
             )
             all_chunks.extend(new_chunks)
             continue
@@ -417,7 +424,7 @@ def chunk_elements(
 
         # A detected heading stays in the prose and doesn't flush, so no text
         # is lost and parent sizes stay about the same.
-        if _looks_like_heading(element.get("text") or ""):
+        if detect_headings and _looks_like_heading(element.get("text") or ""):
             current_heading = element["text"].strip()
         if not prose_buffer:
             buffer_heading = current_heading
