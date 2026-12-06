@@ -38,7 +38,7 @@ graph LR
 | **Table-aware parsing** | Unstructured preserves balance sheet rows/columns; naive text splitters mangle them |
 | **Hybrid search** | BM25 + vector search merged with Reciprocal Rank Fusion (k=60) |
 | **Local-first embeddings** | `BAAI/bge-small-en-v1.5` by default, no API key; OpenAI `text-embedding-3-small` optional. Each collection records its embedder, so query and index vectors always come from the same model |
-| **Cross-encoder reranking** | ms-marco-MiniLM-L-6-v2 re-scores the top-50 candidates (20 in the web app) |
+| **Cross-encoder reranking** | ms-marco-MiniLM-L-6-v2 re-scores the top-50 candidates |
 | **Small-to-big retrieval** | Embed 512-token child chunks, feed 2048-token parent chunks to LLM |
 | **Source highlighting** | UI shows the exact paragraph the answer came from with rerank scores |
 | **Structured output** | `/structured_query` endpoint returns typed JSON (Instructor + Pydantic) |

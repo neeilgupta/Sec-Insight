@@ -28,10 +28,10 @@ os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("UNSTRUCTURED_DISABLE_NOTICE", "1")
 
-from backend import catalog  # noqa: E402
+from backend import catalog, config  # noqa: E402
 
 EXIT_OK, EXIT_ERROR, EXIT_NOT_INDEXED = 0, 1, 2
-DEFAULT_CANDIDATES = 50
+DEFAULT_CANDIDATES = config.RERANK_CANDIDATES
 
 
 # ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
+from backend import config
 from backend.retrieval.hybrid_search import hybrid_search
 from backend.retrieval.reranker import rerank
 
@@ -51,7 +52,7 @@ class StructuredQueryRequest(BaseModel):
 
 @router.post("/structured_query", response_model=StructuredAnswer)
 async def structured_query(request: StructuredQueryRequest) -> StructuredAnswer:
-    candidates = hybrid_search(request.query, request.collection_name, top_k=20)
+    candidates = hybrid_search(request.query, request.collection_name, top_k=config.RERANK_CANDIDATES)
     ranked = rerank(request.query, candidates, request.collection_name, top_k=8)
 
     ticker, filing_type, year = _parse_collection(request.collection_name)

@@ -123,7 +123,7 @@ async def _stream(
     # 1. Hybrid search
     # ------------------------------------------------------------------
     t0 = time.perf_counter()
-    candidates = hybrid_search(query, collection_name, top_k=20)
+    candidates = hybrid_search(query, collection_name, top_k=config.RERANK_CANDIDATES)
     logger.info("[LATENCY] hybrid_search: %.0fms | results=%d", (time.perf_counter() - t0) * 1000, len(candidates))
 
     if not candidates:

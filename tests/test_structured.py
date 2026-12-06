@@ -89,3 +89,15 @@ def test_structured_query_populates_metadata_from_collection_name():
     assert data["filing_type"] == "10-K"
     assert data["year"] == "2024"
     assert data["question"] == "Revenue?"
+
+
+def test_structured_query_searches_the_shared_candidate_pool():
+    with (
+        patch("backend.api.structured.hybrid_search", return_value=_FAKE_RANKED) as search,
+        patch("backend.api.structured.rerank", return_value=_FAKE_RANKED),
+        patch("backend.api.structured._openai") as mock_client,
+    ):
+        mock_client.chat.completions.create = AsyncMock(return_value=_FAKE_EXTRACTION)
+        client.post("/structured_query", json={"query": "q", "collection_name": "AAPL_10-K_2024-09-28"})
+
+    assert search.call_args.kwargs["top_k"] == 50

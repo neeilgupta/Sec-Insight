@@ -1,8 +1,9 @@
+import asyncio
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
-from backend.api.query import app
+from backend.api.query import _stream, app
 
 client = TestClient(app)
 
@@ -32,3 +33,20 @@ def test_collections_returns_empty_list():
 
     assert resp.status_code == 200
     assert resp.json() == {"collections": []}
+
+
+def test_query_stream_searches_the_shared_candidate_pool(monkeypatch):
+    seen = []
+
+    def fake_search(query, collection_name, top_k=20):
+        seen.append(top_k)
+        return []  # the stream stops here: no reranker, no LLM
+
+    monkeypatch.setattr("backend.api.query.hybrid_search", fake_search)
+
+    async def drain():
+        return [event async for event in _stream("q", "col", "session")]
+
+    asyncio.run(drain())
+
+    assert seen == [50]
