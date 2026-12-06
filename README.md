@@ -38,9 +38,9 @@ graph LR
 | **Table-aware parsing** | Unstructured preserves balance sheet rows/columns; naive text splitters mangle them |
 | **Hybrid search** | BM25 + vector search merged with Reciprocal Rank Fusion (k=60) |
 | **Local-first embeddings** | `BAAI/bge-small-en-v1.5` by default, no API key; OpenAI `text-embedding-3-small` optional. Each collection records its embedder, so query and index vectors always come from the same model |
-| **Cross-encoder reranking** | ms-marco-MiniLM-L-6-v2 re-scores top-20 candidates |
+| **Cross-encoder reranking** | ms-marco-MiniLM-L-6-v2 re-scores the top-50 candidates (20 in the web app) |
 | **Small-to-big retrieval** | Embed 512-token child chunks, feed 2048-token parent chunks to LLM |
-| **Section-aware boost** | Detects section-targeting queries (risk factors, MD&A); currently inactive on parsed 10-Ks (chunk headings are empty, see Benchmark results) |
+| **Section-aware boost** | Queries naming a section (risk factors, MD&A) give candidates from that item a ranking bonus; no measured effect on results (see Benchmark results) |
 | **Source highlighting** | UI shows the exact paragraph the answer came from with rerank scores |
 | **Structured output** | `/structured_query` endpoint returns typed JSON (Instructor + Pydantic) |
 | **RAGAS eval harness** | Faithfulness + context precision over 30 ground-truth Q&A pairs |
@@ -64,7 +64,7 @@ n=30 questions over 8 10-K filings; a hit is a returned parent passage containin
 | local | vector+rerank | 37% | 67% | 73% [57–87] | 83% | 0.525 | 87% |
 | local | hybrid+rerank | 40% | 60% | 73% [57–87] | 83% | 0.538 | 87% |
 
-`hybrid+rerank` is what the CLI and agent skill run; local embeddings are their default. Pool hit is the share of questions with a relevant passage among the 20 candidates given to the reranker.
+`hybrid+rerank` is what the CLI and agent skill run; local embeddings are their default. Pool hit is the share of questions with a relevant passage among the 20 candidates given to the reranker. This table was measured with 20 candidates and no section boost; the CLI now uses 50 (next section).
 
 How to read it:
 
@@ -72,17 +72,37 @@ How to read it:
 - With the reranker on, adding BM25 showed no measurable gain over vector search alone (`vector+rerank`).
 - Without the reranker, BM25 fusion had lower R@1 than vector search alone (17% against 43% with OpenAI, 17% against 33% local).
 - Many questions ask for headline figures that a filing repeats in several places, which makes them easier. Two-part questions count as a hit if either part is found.
-- The section-aware boost had no part in these numbers: it matches on a chunk `heading` field that is empty for these filings.
+- The section-aware boost had no part in these numbers: at the time it matched on a chunk `heading` field that is empty for these filings.
 
 Reproduce:
 
 ```bash
 python evals/retrieval_eval.py check-labels
-python evals/retrieval_eval.py run --label openai --out openai.json
+python evals/retrieval_eval.py run --label openai --pool 20 --no-section-boost --out openai.json
 python scripts/reembed_local.py --dst /tmp/chroma_local --collections <the 8 collections in ground_truth.json>
-python evals/retrieval_eval.py run --label local --chroma-path /tmp/chroma_local --out local.json
+python evals/retrieval_eval.py run --label local --chroma-path /tmp/chroma_local --pool 20 --no-section-boost --out local.json
 python evals/retrieval_eval.py table openai.json local.json
 ```
+
+### Candidate pool
+
+With 20 candidates, 3 of the 30 questions never reached the reranker. Pool sizes 20, 30 and 50 were compared on those 30 questions, and the chosen setting was then run once on the 18 held-out questions (`evals/heldout.json`, 6 other companies). Run 2026-12-05 with `evals/retrieval_eval.py run --arms hybrid+rerank` on the same collections as above (held-out: the AMZN, LLY, MA, TSLA, V and WMT 10-Ks).
+
+| Questions | Embedder | Candidates | R@1 | R@5 (95% CI) | Pool hit | Result file in `evals/results/` |
+|---|---|---|---|---|---|---|
+| tuning (30) | openai | 20 | 40% | 77% [60–90] | 90% | `retrieval_pool20_openai_2026-12-05.json` |
+| tuning (30) | openai | 50 | 40% | 83% [70–97] | 100% | `retrieval_pool50_openai_2026-12-05.json` |
+| tuning (30) | local | 20 | 40% | 73% [57–87] | 87% | `retrieval_local_2026-12-05.json` |
+| tuning (30) | local | 50 | 40% | 83% [70–97] | 100% | `retrieval_pool50_local_2026-12-05.json` |
+| held-out (18) | openai | 20 | 44% | 89% [72–100] | 94% | `recall_heldout_baseline_openai_2026-12-05.json` |
+| held-out (18) | openai | 50 | 50% | 94% [83–100] | 100% | `recall_heldout_chosen_openai_2026-12-05.json` |
+| held-out (18) | local | 20 | 50% | 94% [83–100] | 100% | `recall_heldout_baseline_local_2026-12-05.json` |
+| held-out (18) | local | 50 | 56% | 94% [83–100] | 100% | `recall_heldout_chosen_local_2026-12-05.json` |
+
+- On held-out questions the gain at R@5 is one question with OpenAI embeddings and none with local embeddings, with no losses. That is too small to be significant.
+- Median `search` wall time went from 4.25 s to 4.43 s on CPU (10 queries each).
+- Also tried: detecting subsection headings at ingest and putting them on table chunks. At 50 candidates it found no additional answers and R@1 fell from 40% to 30% on the tuning questions, so it is off (`retrieval_hdr_*.json`).
+- The section boost was measured on and off with the 30 tuning questions plus 8 that name a section (`evals/section_questions.json`). It changed which candidates reached the reranker but no final rank, with either embedder (`boost_*.json`).
 
 ### Token cost
 
@@ -95,7 +115,7 @@ python evals/retrieval_eval.py table openai.json local.json
 | held-out (18) | local | default | 100% [100–100] | 36,975 | 6,965 |
 | held-out (18) | local | cutoffs | 83% [67–100] | 8,817 | 1,830 |
 
-**The cutoffs are not the default.** They cut text by about three quarters but lost 2 (openai) and 3 (local) of the 18 held-out answers, with no gains. The limit set before the run was 1. On the tuning questions they had lost only 1 with each embedder, so the tuning result did not carry over. The causes of the held-out losses: the answer was in the parent passage but not in the chunks returned, in a chunk below the score floor, or past the character budget. Child-chunk matching can also miss evidence that straddles a chunk boundary. Token counts cover passage text, not the JSON around it.
+**The cutoffs are not the default.** They cut text by about three quarters but lost 2 (openai) and 3 (local) of the 18 held-out answers, with no gains. The limit set before the run was 1. On the tuning questions they had lost only 1 with each embedder, so the tuning result did not carry over. The causes of the held-out losses: the answer was in the parent passage but not in the chunks returned, in a chunk below the score floor, or past the character budget. Child-chunk matching can also miss evidence that straddles a chunk boundary. Token counts cover passage text, not the JSON around it. These were measured with 20 candidates, before the pool was raised to 50.
 
 The flags are available for callers who prefer the smaller output. `omitted` in the response counts the passages the cutoffs dropped.
 
