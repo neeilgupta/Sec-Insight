@@ -534,9 +534,9 @@
   "fy": 2026,
   "metric": "eps_diluted",
   "question": "What did WMT report for diluted earnings per share in fiscal year 2026? (statement line: diluted net income per common share attributable to Walmart)",
-  "expected_value": 2.74,
+  "expected_value": 2.73,
   "scale": "millions",
-  "evidence": "2.74",
+  "evidence": "2.73",
   "split": "test"
  },
  {

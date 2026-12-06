@@ -1,0 +1,516 @@
+{
+ "date": "2026-12-06",
+ "git_sha": "b9c4fea19573e4413569ed20497a1aff916e7e75",
+ "git_dirty": false,
+ "split": "test",
+ "questions": "facts_questions.json",
+ "text_arm": true,
+ "text_k": 4,
+ "facts_cache": "scratch",
+ "records": [
+  {
+   "id": "f04",
+   "ticker": "AAPL",
+   "collection": "AAPL_10-K_2025-10-31",
+   "fy": 2025,
+   "metric": "total_assets",
+   "expected_value": 359241000000,
+   "scale": "millions",
+   "evidence": "359,241",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0000320193-25-000079",
+    "value": 359241000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f05",
+   "ticker": "AAPL",
+   "collection": "AAPL_10-K_2025-10-31",
+   "fy": 2025,
+   "metric": "operating_cash_flow",
+   "expected_value": 111482000000,
+   "scale": "millions",
+   "evidence": "111,482",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0000320193-25-000079",
+    "value": 111482000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f06",
+   "ticker": "AAPL",
+   "collection": "AAPL_10-K_2025-10-31",
+   "fy": 2025,
+   "metric": "capex",
+   "expected_value": 12715000000,
+   "scale": "millions",
+   "evidence": "12,715",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0000320193-25-000079",
+    "value": 12715000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f07",
+   "ticker": "AMZN",
+   "collection": "AMZN_10-K_2026-02-06",
+   "fy": 2025,
+   "metric": "revenue",
+   "expected_value": 716924000000,
+   "scale": "millions",
+   "evidence": "716,924",
+   "facts": {
+    "exact": true,
+    "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "accn": "0001018724-26-000004",
+    "value": 716924000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f08",
+   "ticker": "AMZN",
+   "collection": "AMZN_10-K_2026-02-06",
+   "fy": 2025,
+   "metric": "net_income",
+   "expected_value": 77670000000,
+   "scale": "millions",
+   "evidence": "77,670",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0001018724-26-000004",
+    "value": 77670000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f09",
+   "ticker": "AMZN",
+   "collection": "AMZN_10-K_2026-02-06",
+   "fy": 2025,
+   "metric": "eps_diluted",
+   "expected_value": 7.17,
+   "scale": "millions",
+   "evidence": "7.17",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0001018724-26-000004",
+    "value": 7.17,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f16",
+   "ticker": "LLY",
+   "collection": "LLY_10-K_2026-02-12",
+   "fy": 2025,
+   "metric": "total_assets",
+   "expected_value": 112476000000,
+   "scale": "millions",
+   "evidence": "112,476",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0000059478-26-000013",
+    "value": 112476000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f17",
+   "ticker": "LLY",
+   "collection": "LLY_10-K_2026-02-12",
+   "fy": 2025,
+   "metric": "operating_cash_flow",
+   "expected_value": 16813000000,
+   "scale": "millions",
+   "evidence": "16,813",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0000059478-26-000013",
+    "value": 16813000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f18",
+   "ticker": "LLY",
+   "collection": "LLY_10-K_2026-02-12",
+   "fy": 2025,
+   "metric": "capex",
+   "expected_value": 7841000000,
+   "scale": "millions",
+   "evidence": "7,841",
+   "facts": {
+    "exact": false,
+    "tag": null,
+    "accn": null,
+    "value": null,
+    "miss_reason": "no_tag"
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f19",
+   "ticker": "MA",
+   "collection": "MA_10-K_2026-02-11",
+   "fy": 2025,
+   "metric": "revenue",
+   "expected_value": 32791000000,
+   "scale": "millions",
+   "evidence": "32,791",
+   "facts": {
+    "exact": true,
+    "tag": "Revenues",
+    "accn": "0001141391-26-000013",
+    "value": 32791000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f20",
+   "ticker": "MA",
+   "collection": "MA_10-K_2026-02-11",
+   "fy": 2025,
+   "metric": "net_income",
+   "expected_value": 14968000000,
+   "scale": "millions",
+   "evidence": "14,968",
+   "facts": {
+    "exact": true,
+    "tag": "ProfitLoss",
+    "accn": "0001141391-26-000013",
+    "value": 14968000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f21",
+   "ticker": "MA",
+   "collection": "MA_10-K_2026-02-11",
+   "fy": 2025,
+   "metric": "eps_diluted",
+   "expected_value": 16.52,
+   "scale": "millions",
+   "evidence": "16.52",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0001141391-26-000013",
+    "value": 16.52,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f28",
+   "ticker": "MSFT",
+   "collection": "MSFT_10-K_2026-07-29",
+   "fy": 2026,
+   "metric": "total_assets",
+   "expected_value": 758376000000,
+   "scale": "millions",
+   "evidence": "758,376",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0001193125-26-323660",
+    "value": 758376000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f29",
+   "ticker": "MSFT",
+   "collection": "MSFT_10-K_2026-07-29",
+   "fy": 2026,
+   "metric": "operating_cash_flow",
+   "expected_value": 182935000000,
+   "scale": "millions",
+   "evidence": "182,935",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0001193125-26-323660",
+    "value": 182935000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f30",
+   "ticker": "MSFT",
+   "collection": "MSFT_10-K_2026-07-29",
+   "fy": 2026,
+   "metric": "capex",
+   "expected_value": 115948000000,
+   "scale": "millions",
+   "evidence": "115,948",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0001193125-26-323660",
+    "value": 115948000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f37",
+   "ticker": "TSLA",
+   "collection": "TSLA_10-K_2026-01-29",
+   "fy": 2025,
+   "metric": "revenue",
+   "expected_value": 94827000000,
+   "scale": "millions",
+   "evidence": "94,827",
+   "facts": {
+    "exact": true,
+    "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "accn": "0001628280-26-003952",
+    "value": 94827000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f38",
+   "ticker": "TSLA",
+   "collection": "TSLA_10-K_2026-01-29",
+   "fy": 2025,
+   "metric": "net_income",
+   "expected_value": 3794000000,
+   "scale": "millions",
+   "evidence": "3,794",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0001628280-26-003952",
+    "value": 3794000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f39",
+   "ticker": "TSLA",
+   "collection": "TSLA_10-K_2026-01-29",
+   "fy": 2025,
+   "metric": "eps_diluted",
+   "expected_value": 1.08,
+   "scale": "millions",
+   "evidence": "1.08",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0001628280-26-003952",
+    "value": 1.08,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f40",
+   "ticker": "V",
+   "collection": "V_10-K_2025-11-06",
+   "fy": 2025,
+   "metric": "total_assets",
+   "expected_value": 99627000000,
+   "scale": "millions",
+   "evidence": "99,627",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0001403161-25-000089",
+    "value": 99627000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f41",
+   "ticker": "V",
+   "collection": "V_10-K_2025-11-06",
+   "fy": 2025,
+   "metric": "operating_cash_flow",
+   "expected_value": 23059000000,
+   "scale": "millions",
+   "evidence": "23,059",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0001403161-25-000089",
+    "value": 23059000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f42",
+   "ticker": "V",
+   "collection": "V_10-K_2025-11-06",
+   "fy": 2025,
+   "metric": "capex",
+   "expected_value": 1482000000,
+   "scale": "millions",
+   "evidence": "1,482",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquireProductiveAssets",
+    "accn": "0001403161-25-000089",
+    "value": 1482000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f43",
+   "ticker": "WMT",
+   "collection": "WMT_10-K_2026-03-13",
+   "fy": 2026,
+   "metric": "revenue",
+   "expected_value": 713163000000,
+   "scale": "millions",
+   "evidence": "713,163",
+   "facts": {
+    "exact": false,
+    "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "accn": "0000104169-26-000055",
+    "value": 706413000000,
+    "miss_reason": "wrong_value"
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f44",
+   "ticker": "WMT",
+   "collection": "WMT_10-K_2026-03-13",
+   "fy": 2026,
+   "metric": "net_income",
+   "expected_value": 21893000000,
+   "scale": "millions",
+   "evidence": "21,893",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0000104169-26-000055",
+    "value": 21893000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "f45",
+   "ticker": "WMT",
+   "collection": "WMT_10-K_2026-03-13",
+   "fy": 2026,
+   "metric": "eps_diluted",
+   "expected_value": 2.74,
+   "scale": "millions",
+   "evidence": "2.74",
+   "facts": {
+    "exact": false,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0000104169-26-000055",
+    "value": 2.73,
+    "miss_reason": "wrong_value"
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  }
+ ]
+}
