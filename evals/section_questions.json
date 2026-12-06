@@ -1,0 +1,98 @@
+[
+  {
+    "id": "s01",
+    "ticker": "AAPL",
+    "collection": "AAPL_10-K_2024-11-01",
+    "question": "What do Apple's risk factors say about relying on single or limited sources for components?",
+    "expected_answer": "It is subject to significant supply and pricing risks.",
+    "expected_source_section": "1A",
+    "category": "section",
+    "evidence": [
+      "obtains certain components from single or limited sources"
+    ]
+  },
+  {
+    "id": "s02",
+    "ticker": "NVDA",
+    "collection": "NVDA_10-K_2026-02-25",
+    "question": "According to NVIDIA's risk factors, what is competition like in China given export controls?",
+    "expected_answer": "Highly competitive, and expected to remain so.",
+    "expected_source_section": "1A",
+    "category": "section",
+    "evidence": [
+      "where our offerings are limited by export controls, is highly competitive"
+    ]
+  },
+  {
+    "id": "s03",
+    "ticker": "GOOGL",
+    "collection": "GOOGL_10-K_2026-02-05",
+    "question": "In Alphabet's MD&A, what was the operating margin in 2025 compared with 2024?",
+    "expected_answer": "32% in both years.",
+    "expected_source_section": "7",
+    "category": "section",
+    "evidence": [
+      "Operating margin 32 % 32 %"
+    ]
+  },
+  {
+    "id": "s04",
+    "ticker": "META",
+    "collection": "META_10-K_2026-01-29",
+    "question": "In Meta's liquidity discussion, how much cash, cash equivalents, and marketable securities did it hold at the end of 2025?",
+    "expected_answer": "$81.59 billion.",
+    "expected_source_section": "7",
+    "category": "section",
+    "evidence": [
+      "$81.59 billion"
+    ]
+  },
+  {
+    "id": "s05",
+    "ticker": "AAPL",
+    "collection": "AAPL_10-K_2024-11-01",
+    "question": "In Apple's legal proceedings, what Digital Markets Act investigations did the European Commission open?",
+    "expected_answer": "Two formal noncompliance investigations, under Articles 5(4) and 6(3).",
+    "expected_source_section": "3",
+    "category": "section",
+    "evidence": [
+      "opened two formal noncompliance investigations"
+    ]
+  },
+  {
+    "id": "s06",
+    "ticker": "MSFT",
+    "collection": "MSFT_10-K_2025-07-30",
+    "question": "According to the properties section, how much space does Microsoft have at its headquarters in King County?",
+    "expected_answer": "About 15 million square feet.",
+    "expected_source_section": "2",
+    "category": "section",
+    "evidence": [
+      "15 million square feet of space located in King County"
+    ]
+  },
+  {
+    "id": "s07",
+    "ticker": "META",
+    "collection": "META_10-K_2026-01-29",
+    "question": "What were Meta's capital expenditures in 2025, including principal payments on finance leases?",
+    "expected_answer": "$72.22 billion.",
+    "expected_source_section": "7",
+    "category": "section",
+    "evidence": [
+      "$72.22 billion"
+    ]
+  },
+  {
+    "id": "s08",
+    "ticker": "NFLX",
+    "collection": "NFLX_10-K_2026-01-23",
+    "question": "What does Netflix's Item 1A say about competition from piracy?",
+    "expected_answer": "Piracy-based models can capture meaningful segments of the entertainment video market.",
+    "expected_source_section": "1A",
+    "category": "section",
+    "evidence": [
+      "ad-supported and piracy-based models"
+    ]
+  }
+]
