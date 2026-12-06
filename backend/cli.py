@@ -31,7 +31,7 @@ os.environ.setdefault("UNSTRUCTURED_DISABLE_NOTICE", "1")
 from backend import catalog  # noqa: E402
 
 EXIT_OK, EXIT_ERROR, EXIT_NOT_INDEXED = 0, 1, 2
-DEFAULT_CANDIDATES = 20
+DEFAULT_CANDIDATES = 50
 
 
 # ---------------------------------------------------------------------------

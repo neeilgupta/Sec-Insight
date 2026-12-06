@@ -56,8 +56,10 @@ If the user asks about "last year's" or an older filing, use `--index N`
 ```
 
 - Phrase the query the way the filing would say it ("risk factors related to
-  export controls", "liquidity and capital resources"). Naming the section
-  ("risk factors", "MD&A", "liquidity", "legal proceedings") boosts that section.
+  export controls", "liquidity and capital resources"). Naming a section ("risk factors",
+  "MD&A", "liquidity", "legal proceedings", "properties") gives matches from that item a small
+  ranking bonus before reranking. In our tests it did not change which answers were found, so
+  don't rely on it; check `section_item` on each result.
 - `--k` sets how many distinct passages come back. The default is 8. Passage sizes vary a lot,
   and a default search averaged about 7,000 tokens of passage text in our tests, so use `--k 4`
   for narrow factual lookups.

@@ -198,6 +198,9 @@ def test_run_parser_defaults_pool_and_ground_truth():
     args = rv.build_parser().parse_args(["run", "--label", "openai", "--out", "o"])
 
     assert args.pool == rv.RERANK_POOL
+    from backend.cli import DEFAULT_CANDIDATES
+
+    assert rv.RERANK_POOL == DEFAULT_CANDIDATES == 50
     assert args.gt == str(rv.GROUND_TRUTH)
 
 

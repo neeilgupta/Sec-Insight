@@ -117,7 +117,7 @@ def test_search_returns_distinct_parent_passages_as_json(db, monkeypatch, capsys
 
     assert code == 0
     assert out["collection"] == "AAPL_10-K_2025-10-31"
-    assert seen == {"query": "main risk factors?", "name": "AAPL_10-K_2025-10-31", "top_k": 20}
+    assert seen == {"query": "main risk factors?", "name": "AAPL_10-K_2025-10-31", "top_k": 50}
     assert [r["source"]["chunk_id"] for r in out["results"]] == ["c1", "c3"]  # c2 dup parent
     first = out["results"][0]
     assert first["rank"] == 1
@@ -132,8 +132,8 @@ def test_search_widens_candidate_pool_for_large_k(db, monkeypatch, capsys):
     _make(db, "AAPL_10-K_2025-10-31")
     seen = {}
     _stub_retrieval(monkeypatch, [_hit("c1", "p1", 1.0)], seen)
-    _run(capsys, "search", "AAPL", "10-K", "q", "--k", "15")
-    assert seen["top_k"] == 30
+    _run(capsys, "search", "AAPL", "10-K", "q", "--k", "40")
+    assert seen["top_k"] == 80
 
 
 def test_search_collection_flag_pins_exact_collection(db, monkeypatch, capsys):

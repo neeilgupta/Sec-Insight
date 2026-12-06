@@ -44,7 +44,7 @@ ARMS: dict[str, tuple[str, bool]] = {
     "vector+rerank": ("vector", True),
     "hybrid+rerank": ("hybrid", True),
 }
-RERANK_POOL = 20  # the CLI's candidate pool for k <= 10
+RERANK_POOL = 50  # the CLI's candidate pool for k <= 25
 PLAIN_POOL = 50  # children fetched so that k distinct parents survive dedup
 KS = (1, 3, 5, 10)
 
