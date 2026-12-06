@@ -1,0 +1,999 @@
+{
+ "date": "2026-12-06",
+ "git_sha": "aae9d5bfcc04e6af7b2bbbf46028fbee03d6e5d6",
+ "git_dirty": false,
+ "split": "test",
+ "questions": "facts_heldout.json",
+ "text_arm": true,
+ "text_k": 4,
+ "facts_cache": "scratch",
+ "records": [
+  {
+   "id": "g01",
+   "ticker": "COST",
+   "collection": "COST_10-K_2026-10-07",
+   "fy": 2026,
+   "metric": "revenue",
+   "expected_value": 303154000000,
+   "scale": "millions",
+   "evidence": "303,154",
+   "facts": {
+    "exact": true,
+    "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "accn": "0000909832-26-000093",
+    "value": 303154000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g02",
+   "ticker": "COST",
+   "collection": "COST_10-K_2026-10-07",
+   "fy": 2026,
+   "metric": "net_income",
+   "expected_value": 9226000000,
+   "scale": "millions",
+   "evidence": "9,226",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0000909832-26-000093",
+    "value": 9226000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g03",
+   "ticker": "COST",
+   "collection": "COST_10-K_2026-10-07",
+   "fy": 2026,
+   "metric": "eps_diluted",
+   "expected_value": 20.76,
+   "scale": "millions",
+   "evidence": "20.76",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0000909832-26-000093",
+    "value": 20.76,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g04",
+   "ticker": "COST",
+   "collection": "COST_10-K_2026-10-07",
+   "fy": 2026,
+   "metric": "total_assets",
+   "expected_value": 89045000000,
+   "scale": "millions",
+   "evidence": "89,045",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0000909832-26-000093",
+    "value": 89045000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g05",
+   "ticker": "COST",
+   "collection": "COST_10-K_2026-10-07",
+   "fy": 2026,
+   "metric": "operating_cash_flow",
+   "expected_value": 15817000000,
+   "scale": "millions",
+   "evidence": "15,817",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0000909832-26-000093",
+    "value": 15817000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g06",
+   "ticker": "COST",
+   "collection": "COST_10-K_2026-10-07",
+   "fy": 2026,
+   "metric": "capex",
+   "expected_value": 6435000000,
+   "scale": "millions",
+   "evidence": "6,435",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0000909832-26-000093",
+    "value": 6435000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g07",
+   "ticker": "KO",
+   "collection": "KO_10-K_2026-02-20",
+   "fy": 2025,
+   "metric": "revenue",
+   "expected_value": 47941000000,
+   "scale": "millions",
+   "evidence": "47,941",
+   "facts": {
+    "exact": true,
+    "tag": "Revenues",
+    "accn": "0001628280-26-010047",
+    "value": 47941000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g08",
+   "ticker": "KO",
+   "collection": "KO_10-K_2026-02-20",
+   "fy": 2025,
+   "metric": "net_income",
+   "expected_value": 13107000000,
+   "scale": "millions",
+   "evidence": "13,107",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0001628280-26-010047",
+    "value": 13107000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g09",
+   "ticker": "KO",
+   "collection": "KO_10-K_2026-02-20",
+   "fy": 2025,
+   "metric": "eps_diluted",
+   "expected_value": 3.04,
+   "scale": "millions",
+   "evidence": "3.04",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0001628280-26-010047",
+    "value": 3.04,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g10",
+   "ticker": "KO",
+   "collection": "KO_10-K_2026-02-20",
+   "fy": 2025,
+   "metric": "total_assets",
+   "expected_value": 104816000000,
+   "scale": "millions",
+   "evidence": "104,816",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0001628280-26-010047",
+    "value": 104816000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g11",
+   "ticker": "KO",
+   "collection": "KO_10-K_2026-02-20",
+   "fy": 2025,
+   "metric": "operating_cash_flow",
+   "expected_value": 7408000000,
+   "scale": "millions",
+   "evidence": "7,408",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0001628280-26-010047",
+    "value": 7408000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g12",
+   "ticker": "KO",
+   "collection": "KO_10-K_2026-02-20",
+   "fy": 2025,
+   "metric": "capex",
+   "expected_value": 2112000000,
+   "scale": "millions",
+   "evidence": "2,112",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0001628280-26-010047",
+    "value": 2112000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g13",
+   "ticker": "UNH",
+   "collection": "UNH_10-K_2026-03-02",
+   "fy": 2025,
+   "metric": "revenue",
+   "expected_value": 447567000000,
+   "scale": "millions",
+   "evidence": "447,567",
+   "facts": {
+    "exact": true,
+    "tag": "Revenues",
+    "accn": "0000731766-26-000062",
+    "value": 447567000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g14",
+   "ticker": "UNH",
+   "collection": "UNH_10-K_2026-03-02",
+   "fy": 2025,
+   "metric": "net_income",
+   "expected_value": 12056000000,
+   "scale": "millions",
+   "evidence": "12,056",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0000731766-26-000062",
+    "value": 12056000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g15",
+   "ticker": "UNH",
+   "collection": "UNH_10-K_2026-03-02",
+   "fy": 2025,
+   "metric": "eps_diluted",
+   "expected_value": 13.23,
+   "scale": "millions",
+   "evidence": "13.23",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0000731766-26-000062",
+    "value": 13.23,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g16",
+   "ticker": "UNH",
+   "collection": "UNH_10-K_2026-03-02",
+   "fy": 2025,
+   "metric": "total_assets",
+   "expected_value": 309581000000,
+   "scale": "millions",
+   "evidence": "309,581",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0000731766-26-000062",
+    "value": 309581000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g17",
+   "ticker": "UNH",
+   "collection": "UNH_10-K_2026-03-02",
+   "fy": 2025,
+   "metric": "operating_cash_flow",
+   "expected_value": 19697000000,
+   "scale": "millions",
+   "evidence": "19,697",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0000731766-26-000062",
+    "value": 19697000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g18",
+   "ticker": "UNH",
+   "collection": "UNH_10-K_2026-03-02",
+   "fy": 2025,
+   "metric": "capex",
+   "expected_value": 3622000000,
+   "scale": "millions",
+   "evidence": "3,622",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0000731766-26-000062",
+    "value": 3622000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g19",
+   "ticker": "BAC",
+   "collection": "BAC_10-K_2026-02-25",
+   "fy": 2025,
+   "metric": "revenue",
+   "expected_value": 113097000000,
+   "scale": "millions",
+   "evidence": "113,097",
+   "facts": {
+    "exact": true,
+    "tag": "Revenues",
+    "accn": "0000070858-26-000157",
+    "value": 113097000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g20",
+   "ticker": "BAC",
+   "collection": "BAC_10-K_2026-02-25",
+   "fy": 2025,
+   "metric": "net_income",
+   "expected_value": 30509000000,
+   "scale": "millions",
+   "evidence": "30,509",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0000070858-26-000157",
+    "value": 30509000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g21",
+   "ticker": "BAC",
+   "collection": "BAC_10-K_2026-02-25",
+   "fy": 2025,
+   "metric": "eps_diluted",
+   "expected_value": 3.81,
+   "scale": "millions",
+   "evidence": "3.81",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0000070858-26-000157",
+    "value": 3.81,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g22",
+   "ticker": "BAC",
+   "collection": "BAC_10-K_2026-02-25",
+   "fy": 2025,
+   "metric": "total_assets",
+   "expected_value": 3411738000000,
+   "scale": "millions",
+   "evidence": "3,411,738",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0000070858-26-000157",
+    "value": 3411738000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g23",
+   "ticker": "BAC",
+   "collection": "BAC_10-K_2026-02-25",
+   "fy": 2025,
+   "metric": "operating_cash_flow",
+   "expected_value": 12613000000,
+   "scale": "millions",
+   "evidence": "12,613",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0000070858-26-000157",
+    "value": 12613000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g24",
+   "ticker": "CAT",
+   "collection": "CAT_10-K_2026-02-13",
+   "fy": 2025,
+   "metric": "revenue",
+   "expected_value": 67589000000,
+   "scale": "millions",
+   "evidence": "67,589",
+   "facts": {
+    "exact": true,
+    "tag": "Revenues",
+    "accn": "0000018230-26-000008",
+    "value": 67589000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g25",
+   "ticker": "CAT",
+   "collection": "CAT_10-K_2026-02-13",
+   "fy": 2025,
+   "metric": "net_income",
+   "expected_value": 8884000000,
+   "scale": "millions",
+   "evidence": "8,884",
+   "facts": {
+    "exact": false,
+    "tag": "ProfitLoss",
+    "accn": "0000018230-26-000008",
+    "value": 8882000000,
+    "miss_reason": "wrong_value"
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g26",
+   "ticker": "CAT",
+   "collection": "CAT_10-K_2026-02-13",
+   "fy": 2025,
+   "metric": "eps_diluted",
+   "expected_value": 18.81,
+   "scale": "millions",
+   "evidence": "18.81",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0000018230-26-000008",
+    "value": 18.81,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g27",
+   "ticker": "CAT",
+   "collection": "CAT_10-K_2026-02-13",
+   "fy": 2025,
+   "metric": "total_assets",
+   "expected_value": 98585000000,
+   "scale": "millions",
+   "evidence": "98,585",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0000018230-26-000008",
+    "value": 98585000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g28",
+   "ticker": "CAT",
+   "collection": "CAT_10-K_2026-02-13",
+   "fy": 2025,
+   "metric": "operating_cash_flow",
+   "expected_value": 11739000000,
+   "scale": "millions",
+   "evidence": "11,739",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0000018230-26-000008",
+    "value": 11739000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g29",
+   "ticker": "CAT",
+   "collection": "CAT_10-K_2026-02-13",
+   "fy": 2025,
+   "metric": "capex",
+   "expected_value": 2821000000,
+   "scale": "millions",
+   "evidence": "2,821",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0000018230-26-000008",
+    "value": 2821000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g30",
+   "ticker": "PFE",
+   "collection": "PFE_10-K_2026-02-26",
+   "fy": 2025,
+   "metric": "revenue",
+   "expected_value": 62579000000,
+   "scale": "millions",
+   "evidence": "62,579",
+   "facts": {
+    "exact": true,
+    "tag": "Revenues",
+    "accn": "0000078003-26-000026",
+    "value": 62579000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g31",
+   "ticker": "PFE",
+   "collection": "PFE_10-K_2026-02-26",
+   "fy": 2025,
+   "metric": "net_income",
+   "expected_value": 7771000000,
+   "scale": "millions",
+   "evidence": "7,771",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0000078003-26-000026",
+    "value": 7771000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g32",
+   "ticker": "PFE",
+   "collection": "PFE_10-K_2026-02-26",
+   "fy": 2025,
+   "metric": "eps_diluted",
+   "expected_value": 1.36,
+   "scale": "millions",
+   "evidence": "1.36",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0000078003-26-000026",
+    "value": 1.36,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g33",
+   "ticker": "PFE",
+   "collection": "PFE_10-K_2026-02-26",
+   "fy": 2025,
+   "metric": "total_assets",
+   "expected_value": 208160000000,
+   "scale": "millions",
+   "evidence": "208,160",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0000078003-26-000026",
+    "value": 208160000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g34",
+   "ticker": "PFE",
+   "collection": "PFE_10-K_2026-02-26",
+   "fy": 2025,
+   "metric": "operating_cash_flow",
+   "expected_value": 11704000000,
+   "scale": "millions",
+   "evidence": "11,704",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0000078003-26-000026",
+    "value": 11704000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g35",
+   "ticker": "PFE",
+   "collection": "PFE_10-K_2026-02-26",
+   "fy": 2025,
+   "metric": "capex",
+   "expected_value": 2629000000,
+   "scale": "millions",
+   "evidence": "2,629",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0000078003-26-000026",
+    "value": 2629000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g36",
+   "ticker": "DIS",
+   "collection": "DIS_10-K_2026-11-17",
+   "fy": 2026,
+   "metric": "revenue",
+   "expected_value": 102344000000,
+   "scale": "millions",
+   "evidence": "102,344",
+   "facts": {
+    "exact": true,
+    "tag": "Revenues",
+    "accn": "0001744489-26-000066",
+    "value": 102344000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g37",
+   "ticker": "DIS",
+   "collection": "DIS_10-K_2026-11-17",
+   "fy": 2026,
+   "metric": "net_income",
+   "expected_value": 9899000000,
+   "scale": "millions",
+   "evidence": "9,899",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0001744489-26-000066",
+    "value": 9899000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g38",
+   "ticker": "DIS",
+   "collection": "DIS_10-K_2026-11-17",
+   "fy": 2026,
+   "metric": "eps_diluted",
+   "expected_value": 5.63,
+   "scale": "millions",
+   "evidence": "5.63",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0001744489-26-000066",
+    "value": 5.63,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g39",
+   "ticker": "DIS",
+   "collection": "DIS_10-K_2026-11-17",
+   "fy": 2026,
+   "metric": "total_assets",
+   "expected_value": 206138000000,
+   "scale": "millions",
+   "evidence": "206,138",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0001744489-26-000066",
+    "value": 206138000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g40",
+   "ticker": "DIS",
+   "collection": "DIS_10-K_2026-11-17",
+   "fy": 2026,
+   "metric": "operating_cash_flow",
+   "expected_value": 19270000000,
+   "scale": "millions",
+   "evidence": "19,270",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0001744489-26-000066",
+    "value": 19270000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g41",
+   "ticker": "DIS",
+   "collection": "DIS_10-K_2026-11-17",
+   "fy": 2026,
+   "metric": "capex",
+   "expected_value": 8698000000,
+   "scale": "millions",
+   "evidence": "8,698",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0001744489-26-000066",
+    "value": 8698000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g42",
+   "ticker": "ORCL",
+   "collection": "ORCL_10-K_2026-06-22",
+   "fy": 2026,
+   "metric": "revenue",
+   "expected_value": 67357000000,
+   "scale": "millions",
+   "evidence": "67,357",
+   "facts": {
+    "exact": true,
+    "tag": "Revenues",
+    "accn": "0001193125-26-277521",
+    "value": 67357000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g43",
+   "ticker": "ORCL",
+   "collection": "ORCL_10-K_2026-06-22",
+   "fy": 2026,
+   "metric": "net_income",
+   "expected_value": 17087000000,
+   "scale": "millions",
+   "evidence": "17,087",
+   "facts": {
+    "exact": true,
+    "tag": "NetIncomeLoss",
+    "accn": "0001193125-26-277521",
+    "value": 17087000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g44",
+   "ticker": "ORCL",
+   "collection": "ORCL_10-K_2026-06-22",
+   "fy": 2026,
+   "metric": "eps_diluted",
+   "expected_value": 5.83,
+   "scale": "millions",
+   "evidence": "5.83",
+   "facts": {
+    "exact": true,
+    "tag": "EarningsPerShareDiluted",
+    "accn": "0001193125-26-277521",
+    "value": 5.83,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g45",
+   "ticker": "ORCL",
+   "collection": "ORCL_10-K_2026-06-22",
+   "fy": 2026,
+   "metric": "total_assets",
+   "expected_value": 261759000000,
+   "scale": "millions",
+   "evidence": "261,759",
+   "facts": {
+    "exact": true,
+    "tag": "Assets",
+    "accn": "0001193125-26-277521",
+    "value": 261759000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g46",
+   "ticker": "ORCL",
+   "collection": "ORCL_10-K_2026-06-22",
+   "fy": 2026,
+   "metric": "operating_cash_flow",
+   "expected_value": 31977000000,
+   "scale": "millions",
+   "evidence": "31,977",
+   "facts": {
+    "exact": true,
+    "tag": "NetCashProvidedByUsedInOperatingActivities",
+    "accn": "0001193125-26-277521",
+    "value": 31977000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": true,
+    "passages": 4
+   }
+  },
+  {
+   "id": "g47",
+   "ticker": "ORCL",
+   "collection": "ORCL_10-K_2026-06-22",
+   "fy": 2026,
+   "metric": "capex",
+   "expected_value": 55663000000,
+   "scale": "millions",
+   "evidence": "55,663",
+   "facts": {
+    "exact": true,
+    "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+    "accn": "0001193125-26-277521",
+    "value": 55663000000,
+    "miss_reason": null
+   },
+   "text": {
+    "hit": false,
+    "passages": 4
+   }
+  }
+ ]
+}
