@@ -86,7 +86,7 @@ python evals/retrieval_eval.py table openai.json local.json
 
 ### Candidate pool
 
-With 20 candidates, 3 of the 30 questions never reached the reranker. Pool sizes 20, 30 and 50 were compared on those 30 questions, and the chosen setting was then run once on the 18 held-out questions (`evals/heldout.json`, 6 other companies). Run 2026-12-05 with `evals/retrieval_eval.py run --arms hybrid+rerank` on the same collections as above (held-out: the AMZN, LLY, MA, TSLA, V and WMT 10-Ks).
+With 20 candidates, 3 (openai) and 4 (local) of the 30 questions never reached the reranker. Pool sizes 20, 30 and 50 were compared on those 30 questions, and the chosen setting was then run once on the 18 held-out questions (`evals/heldout.json`, 6 other companies). Run 2026-12-05 with `evals/retrieval_eval.py run --arms hybrid+rerank` on the same collections as above (held-out: the AMZN, LLY, MA, TSLA, V and WMT 10-Ks).
 
 | Questions | Embedder | Candidates | R@1 | R@5 (95% CI) | Pool hit | Result file in `evals/results/` |
 |---|---|---|---|---|---|---|
@@ -100,8 +100,7 @@ With 20 candidates, 3 of the 30 questions never reached the reranker. Pool sizes
 | held-out (18) | local | 50 | 56% | 94% [83–100] | 100% | `recall_heldout_chosen_local_2026-12-05.json` |
 
 - On held-out questions the gain at R@5 is one question with OpenAI embeddings and none with local embeddings, with no losses. That is too small to be significant.
-- Median `search` wall time went from 4.25 s to 4.43 s on CPU (10 queries each).
-- Also tried: detecting subsection headings at ingest and putting them on table chunks. At 50 candidates it found no additional answers and R@1 fell from 40% to 30% on the tuning questions, so it is off (`retrieval_hdr_*.json`).
+- Also tried: detecting subsection headings at ingest and putting them on table chunks. At 50 candidates it found no additional answers and R@1 fell from 40% to 30% on the tuning questions, so it is off (`retrieval_hdr_*.json`, produced at the commit recorded in each file).
 - The section boost was measured on and off with the 30 tuning questions plus 8 that name a section (`evals/section_questions.json`). It changed which candidates reached the reranker but no final rank, with either embedder (`boost_*.json`).
 
 ### Token cost
