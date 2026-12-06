@@ -1,0 +1,129 @@
+import pytest
+
+from backend import facts
+from backend.facts import METRICS, select_facts
+
+
+def fact(end, val, *, start=None, accn="A1", fy=2024, fp="FY", form="10-K", filed="2024-11-01"):
+    d = {"end": end, "val": val, "accn": accn, "fy": fy, "fp": fp, "form": form, "filed": filed}
+    if start:
+        d["start"] = start
+    return d
+
+
+def cf(tags: dict, unit="USD") -> dict:
+    """tags: {tag: [fact, ...]} -> companyfacts dict."""
+    return {
+        "cik": 1,
+        "entityName": "Test Co",
+        "facts": {"us-gaap": {t: {"label": t + " label", "units": {unit: fs}} for t, fs in tags.items()}},
+    }
+
+
+def test_comparatives_with_same_fy_do_not_win():
+    data = cf({"Revenues": [
+        fact("2022-09-30", 100, start="2021-10-01"),
+        fact("2023-09-30", 200, start="2022-10-01"),
+        fact("2024-09-30", 300, start="2023-10-01"),
+    ]})
+    r = select_facts(data, "revenue")
+    assert [v["value"] for v in r["values"]] == [300]
+    assert r["values"][0]["end"] == "2024-09-30"
+
+
+def test_quarterly_fact_in_10k_is_dropped():
+    data = cf({"Revenues": [
+        fact("2024-09-30", 300, start="2023-10-01"),
+        fact("2024-09-30", 80, start="2024-07-01"),
+        fact("2024-12-31", 90, start="2024-10-01"),  # later end, 91 days: must not win
+    ]})
+    r = select_facts(data, "revenue")
+    assert r["values"][0]["value"] == 300
+
+
+def test_one_value_per_filing_newest_first_and_periods_limit():
+    data = cf({"Revenues": [
+        fact("2022-09-30", 100, start="2021-10-01", accn="A22", fy=2022, filed="2022-11-01"),
+        fact("2023-09-30", 200, start="2022-10-01", accn="A23", fy=2023, filed="2023-11-01"),
+        fact("2022-09-30", 101, start="2021-10-01", accn="A23", fy=2023, filed="2023-11-01"),  # comparative
+        fact("2024-09-30", 300, start="2023-10-01", accn="A24", fy=2024, filed="2024-11-01"),
+    ]})
+    r = select_facts(data, "revenue")
+    assert [v["value"] for v in r["values"]] == [300, 200, 100]
+    assert [v["accn"] for v in r["values"]] == ["A24", "A23", "A22"]
+    assert [v["value"] for v in select_facts(data, "revenue", periods=2)["values"]] == [300, 200]
+
+
+def test_tag_switch_picks_tag_that_has_the_year():
+    data = cf({
+        "Revenues": [
+            fact("2017-12-31", 10, start="2017-01-01", accn="A17", fy=2017),
+            fact("2018-12-31", 20, start="2018-01-01", accn="A18", fy=2018),
+        ],
+        "RevenueFromContractWithCustomerExcludingAssessedTax": [
+            fact("2019-12-31", 30, start="2019-01-01", accn="A19", fy=2019),
+            fact("2024-12-31", 40, start="2024-01-01", accn="A24", fy=2024),
+        ],
+    })
+    r18 = select_facts(data, "revenue", fy=2018)
+    assert r18["tag"] == "Revenues" and r18["values"][0]["value"] == 20
+    r24 = select_facts(data, "revenue", fy=2024)
+    assert r24["tag"] == "RevenueFromContractWithCustomerExcludingAssessedTax"
+    assert r24["values"][0]["value"] == 40
+    # no fy: each filing uses the tag it reported, newest first
+    allv = select_facts(data, "revenue", periods=10)
+    assert [v["value"] for v in allv["values"]] == [40, 30, 20, 10]
+
+
+def test_fy_filter():
+    data = cf({"NetIncomeLoss": [
+        fact("2023-09-30", 5, start="2022-10-01", accn="A23", fy=2023),
+        fact("2024-09-30", 6, start="2023-10-01", accn="A24", fy=2024),
+    ]})
+    r = select_facts(data, "net_income", fy=2023)
+    assert [v["value"] for v in r["values"]] == [5]
+    assert select_facts(data, "net_income", fy=2019) is None
+
+
+def test_instant_fact_has_no_start():
+    data = cf({"Assets": [fact("2024-09-28", 999)]})
+    v = select_facts(data, "total_assets")["values"][0]
+    assert v["start"] is None and v["value"] == 999
+
+
+def test_eps_unit():
+    data = cf({"EarningsPerShareDiluted": [fact("2024-09-28", 6.08, start="2023-10-01")]}, unit="USD/shares")
+    r = select_facts(data, "eps_diluted")
+    assert r["unit"] == "USD/shares" and r["values"][0]["value"] == 6.08
+
+
+def test_raw_tag_passthrough():
+    data = cf({"SomeCustomTag": [fact("2024-09-28", 7)]})
+    r = select_facts(data, "SomeCustomTag")
+    assert r["tag"] == "SomeCustomTag" and r["metric"] == "SomeCustomTag" and r["values"][0]["value"] == 7
+
+
+def test_unknown_metric_returns_none():
+    assert select_facts(cf({"Revenues": [fact("2024-09-30", 1, start="2023-10-01")]}), "nonsense") is None
+
+
+def test_10q_uses_three_month_duration():
+    data = cf({"Revenues": [
+        fact("2024-06-29", 90, start="2024-03-31", form="10-Q", fp="Q3", accn="Q3"),
+        fact("2024-06-29", 270, start="2023-10-01", form="10-Q", fp="Q3", accn="Q3"),  # 9-month YTD
+        fact("2024-09-30", 300, start="2023-10-01", form="10-K", accn="K"),
+    ]})
+    r = select_facts(data, "revenue", form="10-Q")
+    assert [v["value"] for v in r["values"]] == [90]
+    assert r["values"][0]["form"] == "10-Q"
+
+
+def test_amended_form_accepted():
+    data = cf({"Revenues": [fact("2024-09-30", 300, start="2023-10-01", form="10-K/A")]})
+    assert select_facts(data, "revenue")["values"][0]["form"] == "10-K/A"
+
+
+def test_metrics_table_has_expected_keys():
+    for k in ("revenue", "net_income", "eps_diluted", "total_assets", "operating_cash_flow", "capex"):
+        assert METRICS[k]
+    assert facts.METRICS["revenue"][0] == "RevenueFromContractWithCustomerExcludingAssessedTax"
