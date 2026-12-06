@@ -28,3 +28,10 @@ def test_stats_parent_sizes():
     stats = chunk_stats(chunks)
     assert stats["parent_chars"] == {"p50": 20, "p90": 100, "max": 100}
     assert stats["child_tokens"] == {"p50": _count("risk text"), "max": _count("risk text")}
+
+
+def test_stats_heading_coverage():
+    with_heading = _chunk("a")
+    with_heading.metadata["heading"] = "Gross Margin"
+
+    assert chunk_stats([with_heading, _chunk("b")])["heading_pct"] == 50.0

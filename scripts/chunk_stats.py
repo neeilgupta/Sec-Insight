@@ -41,10 +41,12 @@ def chunk_stats(chunks: list[Chunk]) -> dict:
     child_tokens = [_count(c.child_text) for c in chunks]
     items = collections.Counter(c.metadata.get("section_item") or "" for c in chunks)
     with_item = len(chunks) - items[""]
+    with_heading = sum(bool(c.metadata.get("heading")) for c in chunks)
     return {
         "n_chunks": len(chunks),
         "n_parents": len(parents),
         "section_item_pct": round(100 * with_item / len(chunks), 1) if chunks else 0.0,
+        "heading_pct": round(100 * with_heading / len(chunks), 1) if chunks else 0.0,
         "chunks_per_item": {item: n for item, n in items.items() if n},
         "parent_chars": {
             "p50": _percentile(parent_chars, 50),

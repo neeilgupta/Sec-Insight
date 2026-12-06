@@ -1,3 +1,6 @@
+import pytest
+
+from backend.ingestion import chunker
 from backend.ingestion.chunker import (
     PARENT_MAX_TOKENS,
     TABLE_MIN_TOKENS,
@@ -221,3 +224,96 @@ def test_part_iii_cross_reference_run_is_not_mistaken_for_toc():
 def test_toc_run_starting_at_item_1_is_still_suppressed():
     toc = [_prose(f"Item {n}. Heading {n}") for n in range(1, 21)]
     assert _find_section_markers(toc) == {}
+
+
+# ---------------------------------------------------------------------------
+# heading detection
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "NOTE 11 — INCOME TAXES",
+    "Note 9 - Balance Sheet Components",
+    "Gross Margin",
+    "Provision for Income Taxes",
+])
+def test_looks_like_heading_accepts_headings(text):
+    assert chunker._looks_like_heading(text)
+
+
+@pytest.mark.parametrize("text", [
+    "",
+    "2024 2023 2022",
+    "$ 10,930",
+    "Apple Inc. | 2024 Form 10-K | 23",
+    "23",
+    "Revenue grew.",
+    "The components were as follows:",
+    "Cash, cash equivalents;",
+    "In addition,",
+    "one two three",
+    "One Two Three Four Five Six Seven Eight Nine Ten Eleven",
+    "Internationalization " * 4,
+    "Q4 FY24 10K",
+])
+def test_looks_like_heading_rejects_non_headings(text):
+    assert not chunker._looks_like_heading(text)
+
+
+def _chunk(elements):
+    return chunk_elements(elements, ticker="AAPL", filing_type="10-K", filing_date="2024-09-28")
+
+
+TABLE_BODY = "Federal | 10,930 | 9,200 | 8,100\nState | 2,100 | 1,900 | 1,700\nForeign | 8,765 | 7,000 | 6,000"
+
+
+def test_detected_heading_keeps_text_and_does_not_flush():
+    chunks = _chunk([
+        _prose("Revenue grew during the year."),
+        _prose("Gross Margin"),
+        _prose("Margin rose on mix."),
+    ])
+
+    assert len({c.parent_id for c in chunks}) == 1
+    assert "Gross Margin Margin rose on mix." in chunks[0].parent_text
+    # the buffer started before the heading appeared
+    assert chunks[0].metadata["heading"] == ""
+
+
+def test_prose_parent_takes_heading_active_at_its_first_element():
+    chunks = _chunk([
+        _prose("Gross Margin"),
+        _prose("Margin rose on mix."),
+        _prose("Operating Expenses"),
+        _prose("Expenses rose too."),
+    ])
+
+    assert {c.metadata["heading"] for c in chunks} == {"Gross Margin"}
+
+
+def test_table_carries_heading_in_metadata_parent_and_every_child():
+    rows = "\n".join(f"Component number {i} | {i},000 | {i},500 | {i},900" for i in range(40))
+    chunks = _chunk([_prose("NOTE 11 — INCOME TAXES"), _table(rows)])
+    tables = [c for c in chunks if c.metadata["is_table"]]
+
+    assert len(tables) > 1
+    assert all(c.metadata["heading"] == "NOTE 11 — INCOME TAXES" for c in tables)
+    assert all(c.parent_text.startswith("NOTE 11 — INCOME TAXES\n") for c in tables)
+    assert all(c.child_text.startswith("NOTE 11 — INCOME TAXES\n") for c in tables)
+
+
+def test_table_heading_not_repeated_when_caption_has_it():
+    chunks = _chunk([
+        _prose("Income Taxes"),
+        _prose("The components of Income Taxes were:"),
+        _table(TABLE_BODY),
+    ])
+    table = next(c for c in chunks if c.metadata["is_table"])
+
+    assert table.metadata["heading"] == "Income Taxes"
+    assert table.parent_text.startswith("The components")
+
+
+def test_heading_does_not_rescue_a_layout_table():
+    chunks = _chunk([_prose("A Fairly Long Section Heading About Many Different Things"), _table("Page 44")])
+
+    assert not [c for c in chunks if c.metadata["is_table"]]

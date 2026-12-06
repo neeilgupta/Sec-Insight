@@ -32,6 +32,9 @@ TABLE_TYPES = {"Table", "TableChunk"}
 HEADING_TYPES = {"Title", "Header"}
 
 ITEM_RE = re.compile(r"^\s*ITEM\s+(\d{1,2})\s*([A-C])?\s*[.:—-]", re.IGNORECASE)
+HEADING_MAX_WORDS = 10
+HEADING_MAX_CHARS = 80
+HEADING_MIN_LETTER_SHARE = 0.6
 TABLE_MIN_TOKENS = 30
 CAPTION_MAX_TOKENS = 50
 
@@ -199,6 +202,18 @@ def _extract_caption(element: dict | None) -> str:
         return ""
     return text
 
+def _looks_like_heading(text: str) -> bool:
+    """True for a short title-like line. Unstructured labels most SEC note and
+    subsection titles NarrativeText/UncategorizedText, not Title."""
+    text = text.strip()
+    if not text or len(text) > HEADING_MAX_CHARS or len(text.split()) > HEADING_MAX_WORDS:
+        return False
+    if text[0].islower() or text.endswith((".", ":", ";", ",")) or "|" in text:
+        return False
+    chars = "".join(text.split())
+    return sum(c.isalpha() for c in chars) / len(chars) > HEADING_MIN_LETTER_SHARE
+
+
 # ---------------------------------------------------------------------------
 # Flush helpers
 # ---------------------------------------------------------------------------
@@ -275,10 +290,14 @@ def _flush_table(
     raw_parent_text = f"{caption} {table_text}" if caption else table_text
     parent_text = _truncate(raw_parent_text, PARENT_MAX_TOKENS)
 
+    # Size is judged without the heading, so a heading can't rescue a layout table.
     if _count(parent_text) < TABLE_MIN_TOKENS:
         return [], chunk_index
 
     children = _split_table(parent_text)
+    if heading and heading not in caption:
+        parent_text = _truncate(f"{heading}\n{parent_text}", PARENT_MAX_TOKENS)
+        children = [f"{heading}\n{child}" for child in children]
     parent_id = str(uuid4())
     chunks: list[Chunk] = []
 
@@ -334,6 +353,7 @@ def chunk_elements(
     current_heading: str = ""
     current_item: str = ""
     current_title: str = ""
+    buffer_heading: str = ""  # heading active when the prose buffer began
     chunk_index: int = 0
 
     section_markers = _find_section_markers(elements)
@@ -349,7 +369,7 @@ def chunk_elements(
             # Flush accumulated prose first, tagged with the section active
             # before this element.
             new_chunks, chunk_index = _flush_prose(
-                prose_buffer, current_heading, current_item, current_title,
+                prose_buffer, buffer_heading, current_item, current_title,
                 ticker, filing_type, filing_date, chunk_index
             )
             all_chunks.extend(new_chunks)
@@ -375,7 +395,7 @@ def chunk_elements(
         if is_heading or marker is not None:
             # Flush current prose section before starting new one
             new_chunks, chunk_index = _flush_prose(
-                prose_buffer, current_heading, current_item, current_title,
+                prose_buffer, buffer_heading, current_item, current_title,
                 ticker, filing_type, filing_date, chunk_index
             )
             all_chunks.extend(new_chunks)
@@ -388,15 +408,22 @@ def chunk_elements(
 
             if not is_heading:
                 # Marker carries body text on the same element — keep it.
+                buffer_heading = current_heading
                 prose_buffer.append(element)
             continue
 
+        # A detected heading stays in the prose and doesn't flush, so no text
+        # is lost and parent sizes stay about the same.
+        if _looks_like_heading(element.get("text") or ""):
+            current_heading = element["text"].strip()
+        if not prose_buffer:
+            buffer_heading = current_heading
         prose_buffer.append(element)
         # Auto-flush when buffer exceeds parent size to prevent truncation
         buffer_tokens = sum(_count(el.get("text", "")) for el in prose_buffer)
         if buffer_tokens >= PARENT_MAX_TOKENS:
             new_chunks, chunk_index = _flush_prose(
-                prose_buffer, current_heading, current_item, current_title,
+                prose_buffer, buffer_heading, current_item, current_title,
                 ticker, filing_type, filing_date, chunk_index
             )
             all_chunks.extend(new_chunks)
@@ -404,7 +431,7 @@ def chunk_elements(
 
     # Flush any remaining prose
     new_chunks, chunk_index = _flush_prose(
-        prose_buffer, current_heading, current_item, current_title,
+        prose_buffer, buffer_heading, current_item, current_title,
         ticker, filing_type, filing_date, chunk_index
     )
     all_chunks.extend(new_chunks)
