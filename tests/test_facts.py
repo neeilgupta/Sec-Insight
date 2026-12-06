@@ -217,3 +217,43 @@ def test_select_facts_rejects_periods_below_one():
     data = cf({"Assets": [fact("2024-09-28", 1)]})
     with pytest.raises(ValueError):
         select_facts(data, "total_assets", periods=0)
+
+
+def test_amendment_collapses_to_one_row_per_period():
+    data = cf({"Revenues": [
+        fact("2024-09-30", 300, start="2023-10-01", accn="ORIG", filed="2024-11-01"),
+        fact("2024-09-30", 290, start="2023-10-01", accn="AMND", form="10-K/A", filed="2025-02-01"),
+        fact("2023-09-30", 250, start="2022-10-01", accn="OLD", fy=2023, filed="2023-11-01"),
+    ]})
+    vals = select_facts(data, "revenue")["values"]
+    assert [(v["end"], v["value"], v["amended"]) for v in vals] == [
+        ("2024-09-30", 290, True), ("2023-09-30", 250, False)]
+
+
+def test_amendment_same_value_still_one_row_and_original_is_not_flagged():
+    data = cf({"Revenues": [
+        fact("2024-09-30", 300, start="2023-10-01", accn="ORIG", filed="2024-11-01"),
+        fact("2024-09-30", 300, start="2023-10-01", accn="AMND", form="10-K/A", filed="2025-02-01"),
+    ]})
+    vals = select_facts(data, "revenue")["values"]
+    assert len(vals) == 1 and vals[0]["accn"] == "AMND" and vals[0]["amended"] is True
+    orig = cf({"Revenues": [fact("2024-09-30", 300, start="2023-10-01")]})
+    assert select_facts(orig, "revenue")["values"][0]["amended"] is False
+
+
+def test_periods_applies_after_collapse():
+    data = cf({"Revenues": [
+        fact("2024-09-30", 300, start="2023-10-01", accn="ORIG", filed="2024-11-01"),
+        fact("2024-09-30", 290, start="2023-10-01", accn="AMND", form="10-K/A", filed="2025-02-01"),
+        fact("2023-09-30", 250, start="2022-10-01", accn="OLD", fy=2023, filed="2023-11-01"),
+    ]})
+    vals = select_facts(data, "revenue", periods=2)["values"]
+    assert [v["end"] for v in vals] == ["2024-09-30", "2023-09-30"]
+
+
+def test_amendment_with_different_end_stays_separate():
+    data = cf({"Revenues": [
+        fact("2024-09-30", 300, start="2023-10-01", accn="ORIG"),
+        fact("2023-09-30", 250, start="2022-10-01", accn="AMND", fy=2023, form="10-K/A", filed="2025-02-01"),
+    ]})
+    assert len(select_facts(data, "revenue")["values"]) == 2

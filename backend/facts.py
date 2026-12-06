@@ -4,6 +4,7 @@
 - A fact's `fy` is the fiscal year of the *filing*, so one 10-K carries several periods all tagged with its
   `fy`. A filing's own value is the fact with the latest `end` per accession.
 - 10-K duration facts must span ~a year (a 10-K also tags quarters); 10-Q ones ~a quarter.
+- One row per period `end`: when a 10-K and a 10-K/A share it, the latest `filed` wins (`amended` flags /A).
 - Companies switch revenue tags over time, so each filing uses the first alias tag that reported for it.
 """
 
@@ -98,6 +99,8 @@ def select_facts(
     if not rows:
         return None
     rows.sort(key=lambda r: (r[1]["end"], r[1].get("filed", "")), reverse=True)
+    # One row per fiscal period: an original 10-K and its 10-K/A share an `end`; the latest `filed` wins.
+    rows = list({r[1]["end"]: r for r in reversed(rows)}.values())[::-1]
     rows = rows[:periods]
     top_tag = rows[0][0]
     return {
@@ -114,6 +117,7 @@ def select_facts(
                 "end": f["end"],
                 "value": f["val"],
                 "form": f["form"],
+                "amended": f["form"].endswith("/A"),
                 "accn": f["accn"],
                 "filed": f.get("filed"),
             }
