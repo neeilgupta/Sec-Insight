@@ -208,6 +208,9 @@ def _looks_like_heading(text: str) -> bool:
     text = text.strip()
     if not text or len(text) > HEADING_MAX_CHARS or len(text.split()) > HEADING_MAX_WORDS:
         return False
+    # Page furniture repeats on every page and would overwrite the real heading.
+    if text.startswith("(") or text.lower() == "table of contents":
+        return False
     if text[0].islower() or text.endswith((".", ":", ";", ",")) or "|" in text:
         return False
     chars = "".join(text.split())

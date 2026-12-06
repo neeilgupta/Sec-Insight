@@ -254,6 +254,10 @@ def test_looks_like_heading_accepts_headings(text):
     "One Two Three Four Five Six Seven Eight Nine Ten Eleven",
     "Internationalization " * 4,
     "Q4 FY24 10K",
+    "Table of Contents",
+    "TABLE OF CONTENTS",
+    "(In millions, except par value)",
+    "(Continued)",
 ])
 def test_looks_like_heading_rejects_non_headings(text):
     assert not chunker._looks_like_heading(text)
