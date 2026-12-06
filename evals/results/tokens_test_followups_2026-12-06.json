@@ -1,0 +1,658 @@
+{
+ "date": "2026-12-06",
+ "git_sha": "43455f25fd6c59221894c96a975e77f0920e1866",
+ "git_dirty": false,
+ "gt": "heldout_tokens.json",
+ "n": 24,
+ "dumps": {
+  "openai": {
+   "git_sha": "9fbed0597f242db7de17aaa93a15d9f37c621375",
+   "git_dirty": false,
+   "chroma_path": "<scratch>/chroma_openai"
+  },
+  "local": {
+   "git_sha": "9fbed0597f242db7de17aaa93a15d9f37c621375",
+   "git_dirty": false,
+   "chroma_path": "<scratch>/chroma_local"
+  }
+ },
+ "configs": {
+  "chosen": {
+   "k": 8,
+   "text": "child",
+   "max_gap": 6,
+   "min_score": 0,
+   "max_chars": 12000
+  },
+  "chosen_parent": {
+   "k": 8,
+   "text": "parent",
+   "max_gap": 4,
+   "min_score": null,
+   "max_chars": 24000
+  }
+ },
+ "results": {
+  "chosen": {
+   "openai": {
+    "baseline": {
+     "config": {
+      "k": 8,
+      "text": "parent",
+      "max_gap": null,
+      "min_score": null,
+      "max_chars": null
+     },
+     "hits": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "hit_rate": 0.9166666666666666,
+     "chars": [
+      14325,
+      20720,
+      41686,
+      11564,
+      24176,
+      70705,
+      10972,
+      16918,
+      38110,
+      5583,
+      21861,
+      35118,
+      26883,
+      14851,
+      78327,
+      15283,
+      28642,
+      80639,
+      11251,
+      11989,
+      80294,
+      7203,
+      21365,
+      83471
+     ],
+     "mean_chars": 32164.0,
+     "p90_chars": 80294,
+     "max_chars_returned": 83471,
+     "mean_tokens": 6038.0,
+     "hit_rate_ci": [
+      0.7916666666666666,
+      1.0
+     ]
+    },
+    "chosen": {
+     "config": {
+      "k": 8,
+      "text": "child",
+      "max_gap": 6,
+      "min_score": 0,
+      "max_chars": 12000
+     },
+     "hits": [
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "hit_rate": 0.75,
+     "chars": [
+      8730,
+      10359,
+      8487,
+      7126,
+      8778,
+      8585,
+      9895,
+      9952,
+      11722,
+      5583,
+      11478,
+      9119,
+      8224,
+      5575,
+      5242,
+      8299,
+      11928,
+      2683,
+      9864,
+      10682,
+      10624,
+      6508,
+      11019,
+      10283
+     ],
+     "mean_chars": 8781.041666666666,
+     "p90_chars": 11478,
+     "max_chars_returned": 11928,
+     "mean_tokens": 1898.5416666666667,
+     "hit_rate_ci": [
+      0.5833333333333334,
+      0.9166666666666666
+     ]
+    },
+    "paired": {
+     "wins": 0,
+     "losses": 4,
+     "ties": 20
+    },
+    "lost_ids": [
+     "t03",
+     "t15",
+     "t16",
+     "t18"
+    ]
+   },
+   "local": {
+    "baseline": {
+     "config": {
+      "k": 8,
+      "text": "parent",
+      "max_gap": null,
+      "min_score": null,
+      "max_chars": null
+     },
+     "hits": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "hit_rate": 0.9166666666666666,
+     "chars": [
+      14325,
+      20720,
+      41686,
+      11564,
+      24176,
+      70705,
+      10972,
+      16918,
+      38110,
+      5850,
+      17025,
+      35118,
+      26883,
+      14851,
+      78327,
+      15283,
+      28642,
+      85179,
+      11251,
+      11989,
+      76996,
+      7203,
+      21365,
+      83014
+     ],
+     "mean_chars": 32006.333333333332,
+     "p90_chars": 78327,
+     "max_chars_returned": 85179,
+     "mean_tokens": 6023.75,
+     "hit_rate_ci": [
+      0.7916666666666666,
+      1.0
+     ]
+    },
+    "chosen": {
+     "config": {
+      "k": 8,
+      "text": "child",
+      "max_gap": 6,
+      "min_score": 0,
+      "max_chars": 12000
+     },
+     "hits": [
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "hit_rate": 0.75,
+     "chars": [
+      8730,
+      10359,
+      8487,
+      7126,
+      8778,
+      8585,
+      9895,
+      9952,
+      11722,
+      5850,
+      11774,
+      9119,
+      8224,
+      5575,
+      5242,
+      8299,
+      11928,
+      2683,
+      9864,
+      10682,
+      10624,
+      6508,
+      11019,
+      10283
+     ],
+     "mean_chars": 8804.5,
+     "p90_chars": 11722,
+     "max_chars_returned": 11928,
+     "mean_tokens": 1907.0416666666667,
+     "hit_rate_ci": [
+      0.5833333333333334,
+      0.9166666666666666
+     ]
+    },
+    "paired": {
+     "wins": 0,
+     "losses": 4,
+     "ties": 20
+    },
+    "lost_ids": [
+     "t03",
+     "t15",
+     "t16",
+     "t18"
+    ]
+   }
+  },
+  "chosen_parent": {
+   "openai": {
+    "baseline": {
+     "config": {
+      "k": 8,
+      "text": "parent",
+      "max_gap": null,
+      "min_score": null,
+      "max_chars": null
+     },
+     "hits": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "hit_rate": 0.9166666666666666,
+     "chars": [
+      14325,
+      20720,
+      41686,
+      11564,
+      24176,
+      70705,
+      10972,
+      16918,
+      38110,
+      5583,
+      21861,
+      35118,
+      26883,
+      14851,
+      78327,
+      15283,
+      28642,
+      80639,
+      11251,
+      11989,
+      80294,
+      7203,
+      21365,
+      83471
+     ],
+     "mean_chars": 32164.0,
+     "p90_chars": 80294,
+     "max_chars_returned": 83471,
+     "mean_tokens": 6038.0,
+     "hit_rate_ci": [
+      0.7916666666666666,
+      1.0
+     ]
+    },
+    "chosen": {
+     "config": {
+      "k": 8,
+      "text": "parent",
+      "max_gap": 4,
+      "min_score": null,
+      "max_chars": 24000
+     },
+     "hits": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+     ],
+     "hit_rate": 0.875,
+     "chars": [
+      14325,
+      11502,
+      23647,
+      11564,
+      23648,
+      18005,
+      10972,
+      16918,
+      16280,
+      5583,
+      21861,
+      21835,
+      14173,
+      14851,
+      18265,
+      15283,
+      13304,
+      23246,
+      11251,
+      11989,
+      22495,
+      7203,
+      19466,
+      20585
+     ],
+     "mean_chars": 16177.125,
+     "p90_chars": 23246,
+     "max_chars_returned": 23648,
+     "mean_tokens": 3207.7916666666665,
+     "hit_rate_ci": [
+      0.75,
+      1.0
+     ]
+    },
+    "paired": {
+     "wins": 0,
+     "losses": 1,
+     "ties": 23
+    },
+    "lost_ids": [
+     "t24"
+    ]
+   },
+   "local": {
+    "baseline": {
+     "config": {
+      "k": 8,
+      "text": "parent",
+      "max_gap": null,
+      "min_score": null,
+      "max_chars": null
+     },
+     "hits": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "hit_rate": 0.9166666666666666,
+     "chars": [
+      14325,
+      20720,
+      41686,
+      11564,
+      24176,
+      70705,
+      10972,
+      16918,
+      38110,
+      5850,
+      17025,
+      35118,
+      26883,
+      14851,
+      78327,
+      15283,
+      28642,
+      85179,
+      11251,
+      11989,
+      76996,
+      7203,
+      21365,
+      83014
+     ],
+     "mean_chars": 32006.333333333332,
+     "p90_chars": 78327,
+     "max_chars_returned": 85179,
+     "mean_tokens": 6023.75,
+     "hit_rate_ci": [
+      0.7916666666666666,
+      1.0
+     ]
+    },
+    "chosen": {
+     "config": {
+      "k": 8,
+      "text": "parent",
+      "max_gap": 4,
+      "min_score": null,
+      "max_chars": 24000
+     },
+     "hits": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+     ],
+     "hit_rate": 0.875,
+     "chars": [
+      14325,
+      11502,
+      23647,
+      11564,
+      23648,
+      18005,
+      10972,
+      16918,
+      16280,
+      5850,
+      17025,
+      21835,
+      14173,
+      14851,
+      18265,
+      15283,
+      13304,
+      23246,
+      11251,
+      11989,
+      22495,
+      7203,
+      19466,
+      20585
+     ],
+     "mean_chars": 15986.75,
+     "p90_chars": 23246,
+     "max_chars_returned": 23648,
+     "mean_tokens": 3177.4166666666665,
+     "hit_rate_ci": [
+      0.75,
+      1.0
+     ]
+    },
+    "paired": {
+     "wins": 0,
+     "losses": 1,
+     "ties": 23
+    },
+    "lost_ids": [
+     "t24"
+    ]
+   }
+  }
+ },
+ "decision": {
+  "passes": {
+   "chosen": false,
+   "chosen_parent": true
+  },
+  "mean_chars": {
+   "chosen": 8792.770833333332,
+   "chosen_parent": 16081.9375
+  },
+  "ship": "chosen_parent"
+ }
+}
