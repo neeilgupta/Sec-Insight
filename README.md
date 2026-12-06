@@ -104,20 +104,22 @@ With 20 candidates, 3 (openai) and 4 (local) of the 30 questions never reached t
 
 ### Token cost
 
-`search` returns whole parent passages, which is a lot of text for an agent to read. Cutoffs were tuned on the 30 questions above (prose evidence relabelled to chunk level) and then run once on 24 new questions about 8 companies not used for tuning (`evals/heldout_tokens.json`: HD, PG, JNJ, CVX, ADBE, CRM, NKE, PEP). The rerank pool is 50. Run 2026-12-06 with `evals/retrieval_eval.py` (`dump`, `sweep`, `report`); results are in `evals/results/tokens_tune_followups_2026-12-06.json` and `evals/results/tokens_test_followups_2026-12-06.json`. The sweep covers 4,536 settings and picks the cheapest one that loses at most 1 tuning question on both embedders, once over everything (A) and once with whole-parent text only (B).
+`search` returns whole parent passages, which is a lot of text for an agent to read. Cutoffs were tuned on the 30 questions above (prose evidence relabelled to chunk level) and then run once on 24 new questions about 8 companies not used for tuning (`evals/heldout_tokens.json`: HD, PG, JNJ, CVX, ADBE, CRM, NKE, PEP). The rerank pool is 50. Run 2026-12-06 with `evals/retrieval_eval.py` (`dump`, `sweep`, `report`). The sweep covers 4,536 settings and picks the cheapest one that loses at most 1 tuning question on both embedders, once over everything (A) and once with whole-parent text only (B). The rule for shipping: a pick must lose at most 1 of the 24 held-out questions on both embedders.
 
 | Questions | Embedder | Setting | Answer returned (95% CI) | Mean chars | Mean tokens (o200k) |
 |---|---|---|---|---|---|
-| held-out (24) | openai | no cutoffs | 92% [79–100] | 32,164 | 6,038 |
-| held-out (24) | openai | **default (B)**: parent, gap 4, 24k chars | 88% [75–100] | 16,177 | 3,208 |
-| held-out (24) | openai | A: child, gap 6, min score 0, 12k chars | 75% [58–92] | 8,781 | 1,899 |
-| held-out (24) | local | no cutoffs | 92% [79–100] | 32,006 | 6,024 |
-| held-out (24) | local | **default (B)** | 88% [75–100] | 15,987 | 3,177 |
-| held-out (24) | local | A: child, gap 6, min score 0, 12k chars | 75% [58–92] | 8,804 | 1,907 |
+| held-out (24) | openai | no cutoffs (default) | 92% [79–100] | 32,164 | 6,038 |
+| held-out (24) | openai | B: `--max-gap 4 --max-chars 24000` | 83% [67–96] | 16,177 | 3,208 |
+| held-out (24) | openai | A: `--text child --min-score 0 --max-gap 6 --max-chars 12000` | 71% [54–88] | 8,781 | 1,899 |
+| held-out (24) | local | no cutoffs (default) | 92% [79–100] | 32,006 | 6,024 |
+| held-out (24) | local | B | 83% [67–96] | 15,987 | 3,177 |
+| held-out (24) | local | A | 71% [54–88] | 8,804 | 1,907 |
 
-**The default is B.** It halves the passage text and lost 1 of 24 held-out answers (t24) with each embedder, which is within the limit of 1 set before the run. A (child chunks) lost 4 of 24 (t03, t15, t16, t18), so it stays an opt-in (`--text child --min-score 0`). Real CLI output on three held-out questions (HD supply chain, JNJ talc, CVX climate) went from 45 / 42 / 39 KB to 25 / 18 / 24 KB. `--no-cutoffs` restores all k passages. Token counts cover passage text, not the JSON around it. Caveats: 24 questions is a small sample (the intervals above are wide), and the held-out set is now used once. Two of the three child-mode hits spot-checked (JNJ talc, NIKE tariffs) are weak ones: an auditor's note and a list item that mention the topic.
+**Neither pick passes, so the default is unchanged.** B halves the text but lost 2 of 24 answers (t21, t24) on both embedders. A lost 5 (t03, t15, t16, t18, t21) on both. Results: `evals/results/tokens_tune_followups_audited_2026-12-06.json` and `evals/results/tokens_test_followups_audited_2026-12-06.json`. The cutoff flags stay available for callers who prefer smaller output, and `omitted` counts the passages they dropped.
 
-An earlier run (2026-12-05, 20 candidates, parent-level labels) found that child-mode cutoffs lost 2 and 3 of 18 held-out answers, so defaults did not change then. Relabelling to chunk level did not rescue child mode on fresh questions.
+What happened: the first held-out run (`tokens_test_followups_2026-12-06.json`, with its tune file) passed B at 1 lost question. A review then found two NIKE (t21) evidence strings that sat outside the answer's own risk factor, which broke the relevance rule fixed before the run (a chunk counts only inside the answer's own unit). With those two strings in a commodities risk factor and a forward-looking-statements list, B looked like it found the answer at rank 1 when the real tariff risk factor was cut by the character budget. The audit applied the rule to every label (5 strings dropped across t15, t21 and the Apple tuning question q014; none added), the tune picks did not change, and the held-out comparison was recomputed from the same cached dumps. The audited result is the one that counts. Token counts cover passage text, not the JSON around it. 24 questions is a small sample and the set has now been used once.
+
+An earlier run (2026-12-05, 20 candidates, parent-level labels) also left defaults unchanged: child-mode cutoffs lost 2 and 3 of 18 held-out answers.
 
 ### Exact financials (`facts` vs text search)
 

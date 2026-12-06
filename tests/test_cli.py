@@ -212,16 +212,16 @@ def test_rejects_bad_form():
         cli.main(["search", "AAPL", "8-K", "q"])
 
 
-def test_search_defaults_drop_passages_far_below_the_best(db, monkeypatch, capsys):
+def test_search_reports_nothing_omitted_by_default(db, monkeypatch, capsys):
     _make(db, "AAPL_10-K_2025-10-31")
-    _stub_retrieval(monkeypatch, [_hit("c1", "p1", 5.0), _hit("c2", "p2", 2.0), _hit("c3", "p3", -4.0)])
+    _stub_retrieval(monkeypatch, [_hit("c1", "p1", 5.0), _hit("c2", "p2", -4.0)])
     _, out = _run(capsys, "search", "AAPL", "10-K", "q")
-    assert [r["source"]["chunk_id"] for r in out["results"]] == ["c1", "c2"] and out["omitted"] == 1
+    assert out["omitted"] == 0 and len(out["results"]) == 2
 
 
-def test_search_defaults_are_the_shipped_cutoffs():
+def test_search_defaults_have_no_cutoffs():
     args = cli.build_parser().parse_args(["search", "AAPL", "10-K", "q"])
-    assert (args.k, args.text, args.min_score, args.max_gap, args.max_chars) == (8, "parent", None, 4.0, 24000)
+    assert (args.k, args.text, args.min_score, args.max_gap, args.max_chars) == (8, "parent", None, None, None)
 
 
 def test_search_no_cutoffs_returns_everything(db, monkeypatch, capsys):
