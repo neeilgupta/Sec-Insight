@@ -53,3 +53,25 @@ def test_metrics_known():
 
 def test_collections_known():
     assert {q["collection"] for q in load()} <= set(COLLECTIONS)
+
+
+HELDOUT = QUESTIONS.parent / "facts_heldout.json"
+HELDOUT_TICKERS = {"COST", "KO", "UNH", "BAC", "CAT", "PFE", "DIS", "ORCL"}
+
+
+def test_heldout_schema_and_disjoint():
+    qs = json.loads(HELDOUT.read_text())
+    assert 40 <= len(qs) <= 48
+    ids = [q["id"] for q in qs]
+    assert ids == [f"g{i:02d}" for i in range(1, len(qs) + 1)]
+    assert len(set(ids)) == len(ids)
+    eval_tickers = {c.split("_")[0] for c in COLLECTIONS}
+    for q in qs:
+        assert set(q) == FIELDS
+        assert q["split"] == "test"
+        assert q["metric"] in METRICS
+        assert q["collection"] not in COLLECTIONS
+        assert q["ticker"] in HELDOUT_TICKERS and q["ticker"] not in eval_tickers
+        assert q["collection"].startswith(q["ticker"] + "_10-K_")
+        assert isinstance(q["expected_value"], (int, float)) and not isinstance(q["expected_value"], bool)
+        assert isinstance(q["fy"], int) and q["evidence"]
