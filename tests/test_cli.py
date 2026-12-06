@@ -235,3 +235,76 @@ def test_search_text_child_returns_matched_chunks(db, monkeypatch, capsys):
     _stub_retrieval(monkeypatch, ranked)
     _, out = _run(capsys, "search", "AAPL", "10-K", "q", "--text", "child")
     assert [r["text"] for r in out["results"]] == ["child one", "child two"]
+
+
+# --- facts ---------------------------------------------------------------
+
+_FACTS_FIXTURE = {
+    "cik": 320193,
+    "entityName": "Apple Inc.",
+    "facts": {"us-gaap": {
+        "Assets": {"label": "Assets", "units": {"USD": [
+            {"end": "2024-09-28", "val": 364980000000, "accn": "A24", "fy": 2024, "fp": "FY",
+             "form": "10-K", "filed": "2024-11-01"}]}},
+    }},
+}
+
+
+def _stub_facts(monkeypatch, data=None, exc=None, seen=None):
+    from backend import facts
+
+    async def fake_fetch(ticker, user_agent, cache_dir, *, refresh=False, client=None, max_age_s=86400):
+        if seen is not None:
+            seen.update(ticker=ticker, ua=user_agent, cache_dir=cache_dir, refresh=refresh)
+        if exc:
+            raise exc
+        return data
+
+    monkeypatch.setattr(facts, "fetch_company_facts", fake_fetch)
+
+
+def test_facts_lists_metrics_without_network(monkeypatch, capsys):
+    monkeypatch.setenv("SEC_USER_AGENT", "")
+    _stub_facts(monkeypatch, exc=AssertionError("network used"))
+    code, out = _run(capsys, "facts", "--metrics")
+    assert code == 0 and out["metrics"]["revenue"][0].startswith("RevenueFromContract")
+
+
+def test_facts_requires_user_agent(monkeypatch, capsys):
+    monkeypatch.setenv("SEC_USER_AGENT", "")
+    code, out = _run(capsys, "facts", "AAPL", "total_assets")
+    assert code == 1 and out["error"] == "missing_sec_user_agent"
+
+
+def test_facts_returns_values_and_missing(monkeypatch, capsys):
+    monkeypatch.setenv("SEC_USER_AGENT", "Test Bot test@example.com")
+    seen: dict = {}
+    _stub_facts(monkeypatch, data=_FACTS_FIXTURE, seen=seen)
+    code, out = _run(capsys, "facts", "aapl", "total_assets", "revenue", "--fy", "2024", "--refresh")
+    assert code == 0
+    assert out["ticker"] == "AAPL" and out["cik"] == 320193 and out["entity"] == "Apple Inc."
+    assert out["form"] == "10-K"
+    assert out["facts"][0]["values"][0]["value"] == 364980000000
+    assert out["missing"] == ["revenue"]
+    assert seen["ticker"] == "aapl" and seen["refresh"] is True and seen["ua"] == "Test Bot test@example.com"
+
+
+def test_facts_unknown_ticker_is_json_error(monkeypatch, capsys):
+    monkeypatch.setenv("SEC_USER_AGENT", "Test Bot test@example.com")
+    _stub_facts(monkeypatch, exc=ValueError("Ticker 'ZZZZ' not found in SEC EDGAR."))
+    code, out = _run(capsys, "facts", "ZZZZ", "revenue")
+    assert code == 1 and out["error"] == "unknown_ticker" and "ZZZZ" in out["message"]
+
+
+def test_facts_stdout_is_one_json_doc(monkeypatch, capsys):
+    monkeypatch.setenv("SEC_USER_AGENT", "Test Bot test@example.com")
+
+    async def noisy(*a, **k):
+        print("library chatter")
+        return _FACTS_FIXTURE
+
+    from backend import facts
+    monkeypatch.setattr(facts, "fetch_company_facts", noisy)
+    code = cli.main(["facts", "AAPL", "total_assets"])
+    json.loads(capsys.readouterr().out)  # raises if anything but one JSON doc
+    assert code == 0

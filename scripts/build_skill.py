@@ -27,6 +27,7 @@ BACKEND_FILES = [
     "backend/config.py",
     "backend/embeddings.py",
     "backend/catalog.py",
+    "backend/facts.py",
     "backend/cli.py",
     "backend/ingestion/__init__.py",
     "backend/ingestion/chunker.py",

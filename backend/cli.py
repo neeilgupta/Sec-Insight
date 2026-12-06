@@ -4,6 +4,7 @@ Command-line interface — the agent-skill entry point.
     python -m backend.cli list
     python -m backend.cli ingest AAPL 10-K [--index 0] [--backend local|openai]
     python -m backend.cli search AAPL 10-K "What are the main risk factors?" [--k 8]
+    python -m backend.cli facts AAPL revenue net_income [--fy 2024] [--form 10-K] [--periods 3]
 
 Every command prints exactly one JSON document to stdout; logs and library
 noise go to stderr. ``search`` makes no LLM call: it returns the top reranked
@@ -44,12 +45,18 @@ def cmd_list(args: argparse.Namespace) -> tuple[dict, int]:
     return {"collections": catalog.list_collections()}, EXIT_OK
 
 
+def _missing_user_agent() -> tuple[dict, int] | None:
+    if os.environ.get("SEC_USER_AGENT", "").strip():
+        return None
+    return {
+        "error": "missing_sec_user_agent",
+        "message": "SEC EDGAR requires SEC_USER_AGENT, formatted 'Full Name email@example.com'.",
+    }, EXIT_ERROR
+
+
 def cmd_ingest(args: argparse.Namespace) -> tuple[dict, int]:
-    if not os.environ.get("SEC_USER_AGENT", "").strip():
-        return {
-            "error": "missing_sec_user_agent",
-            "message": "SEC EDGAR requires SEC_USER_AGENT, formatted 'Full Name email@example.com'.",
-        }, EXIT_ERROR
+    if (missing := _missing_user_agent()) is not None:
+        return missing
 
     from backend.ingestion.pipeline import ingest
 
@@ -125,6 +132,45 @@ def cmd_search(args: argparse.Namespace) -> tuple[dict, int]:
     }, EXIT_OK
 
 
+def cmd_facts(args: argparse.Namespace) -> tuple[dict, int]:
+    from backend import facts
+
+    if args.metrics:
+        return {"metrics": facts.METRICS}, EXIT_OK
+    if not args.ticker or not args.metric_names:
+        return {
+            "error": "usage",
+            "message": "facts needs TICKER and at least one METRIC (see: facts --metrics).",
+        }, EXIT_ERROR
+    if (missing := _missing_user_agent()) is not None:
+        return missing
+
+    try:
+        data = asyncio.run(
+            facts.fetch_company_facts(
+                args.ticker,
+                os.environ["SEC_USER_AGENT"].strip(),
+                config.FACTS_CACHE_PATH,
+                refresh=args.refresh,
+            )
+        )
+    except ValueError as exc:
+        return {"error": "unknown_ticker", "message": str(exc)}, EXIT_ERROR
+
+    found, absent = [], []
+    for name in args.metric_names:
+        r = facts.select_facts(data, name, form=args.form, fy=args.fy, periods=args.periods)
+        (found if r else absent).append(r or name)
+    return {
+        "ticker": args.ticker.upper(),
+        "cik": data.get("cik"),
+        "entity": data.get("entityName"),
+        "form": args.form,
+        "facts": found,
+        "missing": absent,
+    }, EXIT_OK
+
+
 def _count(name: str) -> int | None:
     try:
         return catalog._client().get_collection(name=name).count()
@@ -170,6 +216,17 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--max-chars", type=int, default=None, help="Character budget for passage text")
     ps.add_argument("--collection", default=None, help="Pin an exact collection name")
     ps.set_defaults(func=cmd_search)
+
+    pf = sub.add_parser("facts", help="Exact reported financials from SEC XBRL (no LLM, no index)")
+    pf.add_argument("ticker", nargs="?")
+    pf.add_argument("metric_names", nargs="*", metavar="metric",
+                    help="Metric alias (see --metrics) or a raw us-gaap tag")
+    pf.add_argument("--metrics", action="store_true", help="List metric aliases and exit")
+    pf.add_argument("--form", default="10-K", type=_form)
+    pf.add_argument("--fy", type=int, default=None, help="Fiscal year of the filing (default: latest)")
+    pf.add_argument("--periods", type=int, default=3, help="Filings to return per metric (default 3)")
+    pf.add_argument("--refresh", action="store_true", help="Ignore the 24h on-disk cache")
+    pf.set_defaults(func=cmd_facts)
     return p
 
 
