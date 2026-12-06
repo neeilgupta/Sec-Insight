@@ -86,7 +86,7 @@ def test_retrieve_with_rerank_uses_cli_pool_and_keeps_it():
         "q", "col", "hybrid+rerank", k=2,
         search_fn=_fake_search(calls, HITS), rerank_fn=_reverse_rerank,
     )
-    assert calls == [{"top_k": 20, "mode": "hybrid"}]
+    assert calls == [{"top_k": 50, "mode": "hybrid"}]
     assert [p["text"] for p in out["passages"]] == ["parent p3", "parent p2"]
     assert sorted(out["pool"]) == ["parent p1", "parent p2", "parent p3"]
 

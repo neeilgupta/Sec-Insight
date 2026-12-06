@@ -34,7 +34,7 @@ def test_dump_stores_every_reranked_candidate():
         return [{**c, "text": "PARENT", "child_text": c["text"], "rerank_score": 1.0} for c in cands]
 
     def search(q, name, top_k=20):
-        assert top_k == 20
+        assert top_k == 50
         return [{"chunk_id": "c1", "text": "child", "metadata": {"parent_id": "p"}}]
 
     out = rv.dump([{"id": "q1", "question": "?", "collection": "col"}], search, rerank)
