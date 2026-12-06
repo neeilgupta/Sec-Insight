@@ -126,7 +126,7 @@ def _cmd_run(args) -> int:
     questions = select_split(json.loads(Path(args.questions).read_text()), args.split)
     if not os.environ.get("SEC_INSIGHT_FACTS_CACHE"):
         sys.exit("Set SEC_INSIGHT_FACTS_CACHE to a scratch dir (experiments never use ~/.sec-insight).")
-    _use_index(str(ROOT / "chroma_db"))  # read-only; backend.config already defaults to ./chroma_db
+    _use_index(args.chroma_path)  # read-only text arm; default is the repo eval index
     from backend import cli, config, facts
 
     ua = os.environ.get("SEC_USER_AGENT", "").strip()
@@ -170,6 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--out", required=True)
     pr.add_argument("--questions", default=str(QUESTIONS))
     pr.add_argument("--no-text", action="store_true")
+    pr.add_argument("--chroma-path", default=str(ROOT / "chroma_db"), help="Index for the text arm (default ./chroma_db)")
     pr.set_defaults(func=_cmd_run)
     pt = sub.add_parser("table")
     pt.add_argument("paths", nargs="+")

@@ -87,3 +87,22 @@ def test_summarize_and_table(tmp_path):
     p.write_text(json.dumps(res))
     table = fe.render_table([str(p)])
     assert "tune" in table and "revenue" in table and "1/2" in table and "ALL" in table
+
+
+def test_run_passes_chroma_path_to_use_index(monkeypatch, tmp_path):
+    import pytest
+
+    seen = []
+
+    def fake_use_index(path):
+        seen.append(path)
+        raise SystemExit(0)  # stop before any network or model work
+
+    monkeypatch.setenv("SEC_INSIGHT_FACTS_CACHE", str(tmp_path))
+    monkeypatch.setattr(fe, "_use_index", fake_use_index)
+    with pytest.raises(SystemExit):
+        fe.main(["run", "--split", "test", "--out", str(tmp_path / "o.json"), "--chroma-path", "/scratch/idx"])
+    assert seen == ["/scratch/idx"]
+    with pytest.raises(SystemExit):
+        fe.main(["run", "--split", "test", "--out", str(tmp_path / "o.json")])
+    assert seen[1].endswith("chroma_db")
