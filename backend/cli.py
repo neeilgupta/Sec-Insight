@@ -95,14 +95,10 @@ def cmd_search(args: argparse.Namespace) -> tuple[dict, int]:
     # Rerank every candidate, then keep up to k distinct passages within the cutoffs.
     ranked = rerank(args.question, candidates, name, top_k=len(candidates))
     results: list[dict[str, Any]] = []
-    kept, omitted = select_passages(
-        ranked,
-        args.k,
-        text=args.text,
-        min_score=args.min_score,
-        max_gap=args.max_gap,
-        max_chars=args.max_chars,
-    )
+    cutoffs = {"min_score": args.min_score, "max_gap": args.max_gap, "max_chars": args.max_chars}
+    if args.no_cutoffs:
+        cutoffs = dict.fromkeys(cutoffs)
+    kept, omitted = select_passages(ranked, args.k, text=args.text, **cutoffs)
     for rank, r in enumerate(kept, 1):
         meta = r["metadata"]
         results.append(
@@ -213,9 +209,12 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--text", choices=["parent", "child"], default="parent",
                     help="Return the whole parent passage or only the matched chunk")
     ps.add_argument("--min-score", type=float, default=None, help="Drop rerank scores below this")
-    ps.add_argument("--max-gap", type=float, default=None,
-                    help="Drop passages scoring this far below the best one")
-    ps.add_argument("--max-chars", type=int, default=None, help="Character budget for passage text")
+    ps.add_argument("--max-gap", type=float, default=4.0,
+                    help="Drop passages scoring this far below the best one (default 4)")
+    ps.add_argument("--max-chars", type=int, default=24000,
+                    help="Character budget for passage text (default 24000)")
+    ps.add_argument("--no-cutoffs", action="store_true",
+                    help="Ignore --min-score, --max-gap and --max-chars: return all k passages")
     ps.add_argument("--collection", default=None, help="Pin an exact collection name")
     ps.set_defaults(func=cmd_search)
 
