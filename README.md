@@ -104,18 +104,20 @@ With 20 candidates, 3 (openai) and 4 (local) of the 30 questions never reached t
 
 ### Token cost
 
-`search` returns whole parent passages, which is a lot of text for an agent to read. Output cutoffs were tuned on the 30 questions above and then run once on 18 new questions about 6 companies not used for tuning (`evals/heldout.json`). Run 2026-12-05 with `evals/retrieval_eval.py` (`dump`, `sweep`, `report`); results are in `evals/results/tokens_tune_2026-12-05.json` and `evals/results/tokens_test_2026-12-05.json`. The cutoff setting is `--text child --min-score 0 --max-gap 6 --max-chars 12000` at k=8.
+`search` returns whole parent passages, which is a lot of text for an agent to read. Cutoffs were tuned on the 30 questions above (prose evidence relabelled to chunk level) and then run once on 24 new questions about 8 companies not used for tuning (`evals/heldout_tokens.json`: HD, PG, JNJ, CVX, ADBE, CRM, NKE, PEP). The rerank pool is 50. Run 2026-12-06 with `evals/retrieval_eval.py` (`dump`, `sweep`, `report`); results are in `evals/results/tokens_tune_followups_2026-12-06.json` and `evals/results/tokens_test_followups_2026-12-06.json`. The sweep covers 4,536 settings and picks the cheapest one that loses at most 1 tuning question on both embedders, once over everything (A) and once with whole-parent text only (B).
 
 | Questions | Embedder | Setting | Answer returned (95% CI) | Mean chars | Mean tokens (o200k) |
 |---|---|---|---|---|---|
-| held-out (18) | openai | default | 94% [83–100] | 38,105 | 7,138 |
-| held-out (18) | openai | cutoffs | 83% [67–100] | 8,410 | 1,748 |
-| held-out (18) | local | default | 100% [100–100] | 36,975 | 6,965 |
-| held-out (18) | local | cutoffs | 83% [67–100] | 8,817 | 1,830 |
+| held-out (24) | openai | no cutoffs | 92% [79–100] | 32,164 | 6,038 |
+| held-out (24) | openai | **default (B)**: parent, gap 4, 24k chars | 88% [75–100] | 16,177 | 3,208 |
+| held-out (24) | openai | A: child, gap 6, min score 0, 12k chars | 75% [58–92] | 8,781 | 1,899 |
+| held-out (24) | local | no cutoffs | 92% [79–100] | 32,006 | 6,024 |
+| held-out (24) | local | **default (B)** | 88% [75–100] | 15,987 | 3,177 |
+| held-out (24) | local | A: child, gap 6, min score 0, 12k chars | 75% [58–92] | 8,804 | 1,907 |
 
-**The cutoffs are not the default.** They cut text by about three quarters but lost 2 (openai) and 3 (local) of the 18 held-out answers, with no gains. The limit set before the run was 1. On the tuning questions they had lost only 1 with each embedder, so the tuning result did not carry over. The causes of the held-out losses: the answer was in the parent passage but not in the chunks returned, in a chunk below the score floor, or past the character budget. Child-chunk matching can also miss evidence that straddles a chunk boundary. Token counts cover passage text, not the JSON around it. These were measured with 20 candidates, before the pool was raised to 50.
+**The default is B.** It halves the passage text and lost 1 of 24 held-out answers (t24) with each embedder, which is within the limit of 1 set before the run. A (child chunks) lost 4 of 24 (t03, t15, t16, t18), so it stays an opt-in (`--text child --min-score 0`). Real CLI output on three held-out questions (HD supply chain, JNJ talc, CVX climate) went from 45 / 42 / 39 KB to 25 / 18 / 24 KB. `--no-cutoffs` restores all k passages. Token counts cover passage text, not the JSON around it. Caveats: 24 questions is a small sample (the intervals above are wide), and the held-out set is now used once. Two of the three child-mode hits spot-checked (JNJ talc, NIKE tariffs) are weak ones: an auditor's note and a list item that mention the topic.
 
-The flags are available for callers who prefer the smaller output. `omitted` in the response counts the passages the cutoffs dropped.
+An earlier run (2026-12-05, 20 candidates, parent-level labels) found that child-mode cutoffs lost 2 and 3 of 18 held-out answers, so defaults did not change then. Relabelling to chunk level did not rescue child mode on fresh questions.
 
 ### Exact financials (`facts` vs text search)
 

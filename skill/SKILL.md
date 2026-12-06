@@ -60,12 +60,14 @@ If the user asks about "last year's" or an older filing, use `--index N`
   factors", "liquidity and capital resources") helps because the filing uses them. Check
   `section_item` on each result.
 - `--k` sets how many distinct passages come back. The default is 8. Passage sizes vary a lot,
-  and a default search averaged about 7,000 tokens of passage text in our tests, so use `--k 4`
-  for narrow factual lookups.
-- To read less, add `--text child --min-score 0 --max-gap 6 --max-chars 12000`. It returns only
-  the matched chunks, about a quarter of the text, but it missed more answers in testing. If
-  what you need isn't there, search again without these flags.
-- `omitted` in the response is the number of passages those cutoffs dropped (0 without them).
+  so use `--k 4` for narrow factual lookups.
+- By default a search drops passages that score more than 4 below the best one and stops at
+  24,000 characters of passage text (`--max-gap 4 --max-chars 24000`). In our tests that halved
+  the text (about 3,200 tokens instead of 6,000) and lost 1 of 24 held-out answers.
+- `omitted` in the response is the number of passages those cutoffs dropped. If what you need
+  isn't there, search again with `--no-cutoffs` to get all k passages.
+- To read even less, add `--text child --min-score 0`. It returns only the matched chunks, about a
+  quarter of the text, but it missed 4 of 24 held-out answers. Use it only for quick lookups.
 - `--collection NAME` pins an exact filing from `list` when several are indexed.
 - For questions with several parts, run several focused searches instead of one broad search.
 
