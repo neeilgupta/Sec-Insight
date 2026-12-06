@@ -24,7 +24,9 @@ def _cfg(**kw):
 
 def test_default_grid_is_the_planned_one():
     grid = rv.default_grid()
-    assert len(grid) == 7 * 2 * 5 * 3 * 5
+    assert len(grid) == 9 * 2 * 6 * 3 * 7
+    assert {c['k'] for c in grid} == {1, 2, 3, 4, 5, 6, 8, 10, 12}
+    assert {c['max_chars'] for c in grid} == {None, 4000, 8000, 12000, 16000, 20000, 24000}
     assert rv.BASELINE == _cfg() and rv.BASELINE in grid
 
 
@@ -99,3 +101,58 @@ def test_compare_reports_paired_wins_losses_and_ci():
     assert out["paired"] == {"wins": 0, "losses": 1, "ties": 1}
     assert out["lost_ids"] == ["q2"]
     assert len(out["chosen"]["hit_rate_ci"]) == 2
+
+
+def _picks_rows():
+    base, child, parent = _cfg(), _cfg(k=1, text="child"), _cfg(k=3, max_gap=6)
+    return {"openai": [_row(base, [1, 1, 1], 100), _row(child, [1, 1, 1], 10), _row(parent, [1, 1, 1], 40)]}, child, parent
+
+
+def test_choose_parent_only_skips_child_configs():
+    rows, child, parent = _picks_rows()
+    assert rv.choose(rows)["config"] == child
+    assert rv.choose(rows, parent_only=True)["config"] == parent
+
+
+def test_picks_gives_best_overall_and_best_parent_only():
+    rows, child, parent = _picks_rows()
+    picks = rv.picks(rows)
+    assert picks["chosen"]["config"] == child and picks["chosen_parent"]["config"] == parent
+
+
+def test_picks_parent_pick_equals_overall_when_overall_is_parent_mode():
+    rows, _, parent = _picks_rows()
+    rows["openai"] = [r for r in rows["openai"] if r["config"]["text"] == "parent"]
+    picks = rv.picks(rows)
+    assert picks["chosen"] == picks["chosen_parent"] and picks["chosen"]["config"] == parent
+
+
+def _result(lost_ids, mean_chars):
+    return {"lost_ids": lost_ids, "chosen": {"mean_chars": mean_chars}}
+
+
+def test_ship_decision_takes_the_cheaper_passing_pick():
+    results = {
+        "chosen": {"openai": _result(["t1"], 10), "local": _result([], 20)},
+        "chosen_parent": {"openai": _result([], 50), "local": _result([], 70)},
+    }
+    out = rv.ship_decision(results)
+    assert out["passes"] == {"chosen": True, "chosen_parent": True}
+    assert out["mean_chars"] == {"chosen": 15, "chosen_parent": 60}
+    assert out["ship"] == "chosen"
+
+
+def test_ship_decision_fails_a_pick_that_loses_two_on_either_embedder():
+    results = {
+        "chosen": {"openai": _result([], 10), "local": _result(["t1", "t2"], 20)},
+        "chosen_parent": {"openai": _result([], 50), "local": _result(["t3"], 70)},
+    }
+    out = rv.ship_decision(results)
+    assert out["passes"] == {"chosen": False, "chosen_parent": True}
+    assert out["ship"] == "chosen_parent"
+
+
+def test_ship_decision_is_none_when_nothing_passes():
+    bad = {"openai": _result(["a", "b"], 1), "local": _result([], 1)}
+    out = rv.ship_decision({"chosen": bad, "chosen_parent": bad})
+    assert out["ship"] is None

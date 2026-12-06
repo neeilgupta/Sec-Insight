@@ -242,11 +242,11 @@ def recorded_path(path: str) -> str:
 # ---------------------------------------------------------------------------
 
 GRID = {
-    "k": (1, 2, 3, 4, 5, 6, 8),
+    "k": (1, 2, 3, 4, 5, 6, 8, 10, 12),
     "text": ("parent", "child"),
-    "max_gap": (None, 2, 3, 4, 6),
+    "max_gap": (None, 2, 3, 4, 6, 8),
     "min_score": (None, 0, -2),
-    "max_chars": (None, 4000, 8000, 12000, 16000),
+    "max_chars": (None, 4000, 8000, 12000, 16000, 20000, 24000),
 }
 BASELINE = {"k": 8, "text": "parent", "max_gap": None, "min_score": None, "max_chars": None}
 MAX_LOST = 1  # tuning questions a config may lose against BASELINE
@@ -353,13 +353,41 @@ def combine(rows_by_label: dict[str, list[dict]]) -> list[dict]:
     return out
 
 
-def choose(rows_by_label: dict[str, list[dict]]) -> dict:
+def choose(rows_by_label: dict[str, list[dict]], parent_only: bool = False) -> dict:
     """The selection rule: cheapest config losing at most MAX_LOST on every embedder.
 
-    Ties go to fewer active knobs, then the smaller k.
+    Ties go to fewer active knobs, then the smaller k. ``parent_only`` skips child-text configs.
     """
-    ok = [p for p in combine(rows_by_label) if max(p["lost"].values()) <= MAX_LOST]
+    ok = [
+        p
+        for p in combine(rows_by_label)
+        if max(p["lost"].values()) <= MAX_LOST and not (parent_only and p["config"]["text"] != "parent")
+    ]
     return min(ok, key=lambda p: (p["mean_chars"], _active_knobs(p["config"]), p["config"]["k"]))
+
+
+def picks(rows_by_label: dict[str, list[dict]]) -> dict[str, dict]:
+    """Two tune picks: ``chosen`` (best overall) and ``chosen_parent`` (best parent-only)."""
+    return {"chosen": choose(rows_by_label), "chosen_parent": choose(rows_by_label, parent_only=True)}
+
+
+def ship_decision(results: dict[str, dict[str, dict]]) -> dict:
+    """Held-out verdict. ``results[pick][label]`` is a ``compare`` output.
+
+    A pick passes if it loses at most MAX_LOST questions on every embedder. The cheaper passing
+    pick (mean chars across embedders) ships; if none passes, ``ship`` is None.
+    """
+    passes = {
+        pick: all(len(r["lost_ids"]) <= MAX_LOST for r in by_label.values())
+        for pick, by_label in results.items()
+    }
+    mean_chars = {
+        pick: sum(r["chosen"]["mean_chars"] for r in by_label.values()) / len(by_label)
+        for pick, by_label in results.items()
+    }
+    passing = [pick for pick in results if passes[pick]]
+    ship = min(passing, key=lambda pick: mean_chars[pick]) if passing else None
+    return {"passes": passes, "mean_chars": mean_chars, "ship": ship}
 
 
 def pareto(points: list[dict]) -> list[dict]:
@@ -560,17 +588,20 @@ def _cmd_sweep(args) -> int:
     header = _result_header(args.gt, caches)
     questions = json.loads(Path(args.gt).read_text())
     rows = {label: sweep(c, questions, default_grid()) for label, c in caches.items()}
-    chosen = choose(rows)
+    chosen_picks = picks(rows)
     count = _token_counter()
     detail = {
-        label: compare(c, questions, chosen["config"], count) for label, c in caches.items()
+        pick: {
+            label: compare(c, questions, chosen["config"], count) for label, c in caches.items()
+        }
+        for pick, chosen in chosen_picks.items()
     }
     frontier = pareto(combine(rows))
     _write_result(
         args.out,
-        {**header, "max_lost": MAX_LOST, "chosen": chosen, "detail": detail, "pareto": frontier},
+        {**header, "max_lost": MAX_LOST, **chosen_picks, "detail": detail, "pareto": frontier},
     )
-    print(json.dumps(chosen))
+    print(json.dumps(chosen_picks))
     return 0
 
 
@@ -578,20 +609,28 @@ def _cmd_report(args) -> int:
     caches = _load_caches(args.cache, args.gt)
     header = _result_header(args.gt, caches)
     questions = json.loads(Path(args.gt).read_text())
-    config = json.loads(Path(args.tune).read_text())["chosen"]["config"]
+    tune = json.loads(Path(args.tune).read_text())
+    configs = {pick: tune[pick]["config"] for pick in ("chosen", "chosen_parent")}
     count = _token_counter()
-    results = {label: compare(c, questions, config, count) for label, c in caches.items()}
-    _write_result(args.out, {**header, "config": config, "results": results})
-    for label, r in results.items():
-        for name in ("baseline", "chosen"):
-            row = r[name]
-            lo, hi = row["hit_rate_ci"]
-            print(
-                f"{label:7} {name:8} hit {row['hit_rate']:.0%} [{lo * 100:.0f}-{hi * 100:.0f}]  "
-                f"chars mean {row['mean_chars']:.0f} p90 {row['p90_chars']} "
-                f"max {row['max_chars_returned']}  tokens {row['mean_tokens']:.0f}"
-            )
-        print(f"{label:7} {r['paired']} lost={r['lost_ids']}")
+    results = {
+        pick: {label: compare(c, questions, config, count) for label, c in caches.items()}
+        for pick, config in configs.items()
+    }
+    decision = ship_decision(results)
+    _write_result(args.out, {**header, "configs": configs, "results": results, "decision": decision})
+    for pick, by_label in results.items():
+        print(f"== {pick} {configs[pick]}")
+        for label, r in by_label.items():
+            for name in ("baseline", "chosen"):
+                row = r[name]
+                lo, hi = row["hit_rate_ci"]
+                print(
+                    f"{label:7} {name:8} hit {row['hit_rate']:.0%} [{lo * 100:.0f}-{hi * 100:.0f}]  "
+                    f"chars mean {row['mean_chars']:.0f} p90 {row['p90_chars']} "
+                    f"max {row['max_chars_returned']}  tokens {row['mean_tokens']:.0f}"
+                )
+            print(f"{label:7} {r['paired']} lost={r['lost_ids']}")
+    print(f"ship: {decision['ship']}  passes={decision['passes']}")
     return 0
 
 
