@@ -211,3 +211,9 @@ def test_capex_falls_back_to_productive_assets_tag():
     data = cf({"PaymentsToAcquireProductiveAssets": [fact("2026-01-25", 6042, start="2025-01-27")]})
     r = select_facts(data, "capex")
     assert r["tag"] == "PaymentsToAcquireProductiveAssets" and r["values"][0]["value"] == 6042
+
+
+def test_select_facts_rejects_periods_below_one():
+    data = cf({"Assets": [fact("2024-09-28", 1)]})
+    with pytest.raises(ValueError):
+        select_facts(data, "total_assets", periods=0)

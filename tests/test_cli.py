@@ -308,3 +308,10 @@ def test_facts_stdout_is_one_json_doc(monkeypatch, capsys):
     code = cli.main(["facts", "AAPL", "total_assets"])
     json.loads(capsys.readouterr().out)  # raises if anything but one JSON doc
     assert code == 0
+
+
+def test_facts_periods_zero_is_json_error(monkeypatch, capsys):
+    monkeypatch.setenv("SEC_USER_AGENT", "Test Bot test@example.com")
+    _stub_facts(monkeypatch, exc=AssertionError("network used"))
+    code, out = _run(capsys, "facts", "AAPL", "revenue", "--periods", "0")
+    assert code == 1 and out["error"] == "usage" and "periods" in out["message"]

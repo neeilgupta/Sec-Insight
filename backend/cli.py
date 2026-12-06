@@ -142,6 +142,8 @@ def cmd_facts(args: argparse.Namespace) -> tuple[dict, int]:
             "error": "usage",
             "message": "facts needs TICKER and at least one METRIC (see: facts --metrics).",
         }, EXIT_ERROR
+    if args.periods < 1:
+        return {"error": "usage", "message": "--periods must be at least 1."}, EXIT_ERROR
     if (missing := _missing_user_agent()) is not None:
         return missing
 

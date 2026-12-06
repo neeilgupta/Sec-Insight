@@ -79,6 +79,8 @@ def select_facts(
     fy: int | None = None,
     periods: int = 3,
 ) -> dict | None:
+    if periods < 1:
+        raise ValueError("periods must be at least 1")
     tags = METRICS.get(metric_or_tag, [metric_or_tag])
     gaap = companyfacts.get("facts", {}).get("us-gaap", {})
 
