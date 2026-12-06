@@ -1,0 +1,191 @@
+{
+ "date": "2026-12-05",
+ "git_sha": "3528a4637ddc60610d0dce9972c03dd78c3500cb",
+ "git_dirty": false,
+ "label": "openai",
+ "gt": "ground_truth.json",
+ "chroma_path": "./chroma_db",
+ "depth": 300,
+ "rows": [
+  {
+   "id": "q001",
+   "bm25": 21,
+   "vector": 1,
+   "fused": 4
+  },
+  {
+   "id": "q002",
+   "bm25": 3,
+   "vector": 22,
+   "fused": 7
+  },
+  {
+   "id": "q003",
+   "bm25": 2,
+   "vector": 2,
+   "fused": 1
+  },
+  {
+   "id": "q004",
+   "bm25": 8,
+   "vector": 1,
+   "fused": 5
+  },
+  {
+   "id": "q005",
+   "bm25": 10,
+   "vector": 1,
+   "fused": 4
+  },
+  {
+   "id": "q006",
+   "bm25": 7,
+   "vector": 1,
+   "fused": 2
+  },
+  {
+   "id": "q007",
+   "bm25": 3,
+   "vector": 10,
+   "fused": 7
+  },
+  {
+   "id": "q008",
+   "bm25": 3,
+   "vector": 6,
+   "fused": 2
+  },
+  {
+   "id": "q009",
+   "bm25": 24,
+   "vector": 17,
+   "fused": 16
+  },
+  {
+   "id": "q010",
+   "bm25": 15,
+   "vector": 1,
+   "fused": 2
+  },
+  {
+   "id": "q011",
+   "bm25": 5,
+   "vector": 8,
+   "fused": 3
+  },
+  {
+   "id": "q012",
+   "bm25": 159,
+   "vector": 11,
+   "fused": 43
+  },
+  {
+   "id": "q013",
+   "bm25": 13,
+   "vector": 2,
+   "fused": 5
+  },
+  {
+   "id": "q014",
+   "bm25": 1,
+   "vector": 1,
+   "fused": 1
+  },
+  {
+   "id": "q015",
+   "bm25": 2,
+   "vector": 2,
+   "fused": 1
+  },
+  {
+   "id": "q016",
+   "bm25": 9,
+   "vector": 1,
+   "fused": 3
+  },
+  {
+   "id": "q017",
+   "bm25": 4,
+   "vector": 8,
+   "fused": 4
+  },
+  {
+   "id": "q018",
+   "bm25": 1,
+   "vector": 1,
+   "fused": 1
+  },
+  {
+   "id": "q019",
+   "bm25": 20,
+   "vector": 37,
+   "fused": 16
+  },
+  {
+   "id": "q020",
+   "bm25": 3,
+   "vector": 1,
+   "fused": 4
+  },
+  {
+   "id": "q021",
+   "bm25": 68,
+   "vector": 3,
+   "fused": 20
+  },
+  {
+   "id": "q022",
+   "bm25": 7,
+   "vector": 2,
+   "fused": 3
+  },
+  {
+   "id": "q023",
+   "bm25": 2,
+   "vector": 22,
+   "fused": 15
+  },
+  {
+   "id": "q024",
+   "bm25": 1,
+   "vector": 1,
+   "fused": 1
+  },
+  {
+   "id": "q025",
+   "bm25": 7,
+   "vector": 1,
+   "fused": 2
+  },
+  {
+   "id": "q026",
+   "bm25": 14,
+   "vector": 1,
+   "fused": 3
+  },
+  {
+   "id": "q027",
+   "bm25": 10,
+   "vector": 1,
+   "fused": 6
+  },
+  {
+   "id": "q028",
+   "bm25": 9,
+   "vector": 2,
+   "fused": 5
+  },
+  {
+   "id": "q029",
+   "bm25": 9,
+   "vector": 36,
+   "fused": 31
+  },
+  {
+   "id": "q030",
+   "bm25": 5,
+   "vector": 10,
+   "fused": 3
+  }
+ ]
+}
