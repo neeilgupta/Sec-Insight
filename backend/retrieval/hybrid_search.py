@@ -105,6 +105,7 @@ def hybrid_search(
     collection_name: str,
     top_k: int = 20,
     mode: str = "hybrid",
+    n_candidates: int | None = None,
 ) -> list[dict]:
     """Hybrid BM25 + vector search merged with Reciprocal Rank Fusion.
 
@@ -114,6 +115,9 @@ def hybrid_search(
         top_k: Number of merged results to return (default 20).
         mode: "hybrid" (default), or "vector" / "bm25" for single-retriever
             ablations. The section boost applies in "hybrid" only.
+
+        n_candidates: Per-retriever candidate depth, overriding
+            BM25_CANDIDATES / VECTOR_CANDIDATES.
 
     Returns:
         List of dicts with keys: ``chunk_id``, ``text``, ``metadata``,
@@ -168,7 +172,7 @@ def hybrid_search(
             if bm25_scores[i] <= 0.0:
                 break # scores are sorted descending, nothing after this qualifies
             bm25_ids.append(all_ids[i])
-            if len(bm25_ids) >= BM25_CANDIDATES:
+            if len(bm25_ids) >= (n_candidates or BM25_CANDIDATES):
                 break
 
         if not bm25_ids:
@@ -184,7 +188,7 @@ def hybrid_search(
     vector_ids: list[str] = []
     if mode != "bm25":
         query_embedding = _embed(query, embedder_for_collection(collection))
-        n_vector = min(VECTOR_CANDIDATES, len(all_ids))
+        n_vector = min(n_candidates or VECTOR_CANDIDATES, len(all_ids))
         vector_results = collection.query(
             query_embeddings=[query_embedding],
             n_results=n_vector,

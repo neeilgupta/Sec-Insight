@@ -241,3 +241,17 @@ def test_unknown_mode_raises(monkeypatch):
 
     with pytest.raises(ValueError, match="mode"):
         hs.hybrid_search("revenue", "any", mode="nope")
+
+
+def test_n_candidates_caps_each_retriever(monkeypatch):
+    ids = [f"c{i}" for i in range(8)]
+    docs = [f"revenue item {i}" for i in range(5)] + ["other", "other", "other"]
+    col = FakeCollection("col-n", ids, docs)
+    _patch(monkeypatch, col)
+
+    bm25 = hs.hybrid_search("revenue", "any", top_k=20, mode="bm25", n_candidates=3)
+    vector = hs.hybrid_search("revenue", "any", top_k=20, mode="vector", n_candidates=3)
+
+    assert len(bm25) == 3
+    assert len(vector) == 3
+    assert col.query_calls[-1]["n_results"] == 3

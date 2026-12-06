@@ -159,3 +159,23 @@ def test_recorded_path_hides_where_a_scratch_index_lives():
 def test_check_labels_gt_flag(argv, expected):
     args = rv.build_parser().parse_args(["check-labels", *argv])
     assert Path(args.gt).name == expected
+
+
+def test_first_relevant_child_rank_reads_parent_text():
+    hits = [_hit(0, "a"), _hit(1, "b"), _hit(2, "c")]
+
+    assert rv.first_relevant_child_rank(hits, ["parent b"]) == 2
+    assert rv.first_relevant_child_rank(hits, ["child 1"]) is None
+
+
+def test_child_ranks_reports_each_retriever_with_deep_candidates():
+    calls = []
+
+    def search(question, collection, top_k=20, mode="hybrid", n_candidates=None):
+        calls.append((mode, n_candidates))
+        hits = [_hit(0, "a"), _hit(1, "b")]
+        return hits if mode != "vector" else hits[::-1]
+
+    q = {"id": "q1", "question": "x", "collection": "C", "evidence": ["parent b"]}
+    assert rv.child_ranks([q], search, n=300) == [{"id": "q1", "bm25": 2, "vector": 1, "fused": 2}]
+    assert calls == [("bm25", 300), ("vector", 300), ("hybrid", 300)]

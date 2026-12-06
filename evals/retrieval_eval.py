@@ -7,6 +7,7 @@ A passage is relevant if its parent text contains one of the question's
     python evals/retrieval_eval.py run --label openai --out FILE
     python evals/retrieval_eval.py run --label local --chroma-path DIR --out FILE
     python evals/retrieval_eval.py table FILE...
+    python evals/retrieval_eval.py ranks --label openai --out FILE
 
 Token cost (cutoffs tuned on one question set, reported on another):
 
@@ -64,6 +65,27 @@ def first_relevant_rank(passages: list[str], evidence: list[str]) -> int | None:
         if is_relevant(text, evidence):
             return rank
     return None
+
+
+def first_relevant_child_rank(hits: list[dict], evidence: list[str]) -> int | None:
+    """Rank of the first child hit whose parent passage is relevant."""
+    return first_relevant_rank(
+        [h["metadata"].get("parent_text") or h["text"] for h in hits], evidence
+    )
+
+
+def child_ranks(questions, search_fn, n: int = 300) -> list[dict]:
+    """Per question, where the first relevant child sits in each candidate list."""
+    rows = []
+    for q in questions:
+        row = {"id": q["id"]}
+        for name, mode in (("bm25", "bm25"), ("vector", "vector"), ("fused", "hybrid")):
+            # the fused list holds up to n ids from each retriever
+            top_k = 2 * n if mode == "hybrid" else n
+            hits = search_fn(q["question"], q["collection"], top_k=top_k, mode=mode, n_candidates=n)
+            row[name] = first_relevant_child_rank(hits, q["evidence"])
+        rows.append(row)
+    return rows
 
 
 def summarize(ranks: list[int | None], ks: tuple[int, ...] = KS) -> dict:
@@ -456,6 +478,33 @@ def _cmd_dump(args) -> int:
     return 0
 
 
+def _cmd_ranks(args) -> int:
+    path = resolve_chroma_path(args.label, args.chroma_path)
+    _use_index(path)
+    from backend.retrieval.hybrid_search import hybrid_search
+
+    questions = json.loads(Path(args.gt).read_text())
+    _, wrong = _wrong_embedders(sorted({q["collection"] for q in questions}), args.label)
+    if wrong:
+        sys.exit(f"--label {args.label} but these collections differ: {wrong}")
+    rows = child_ranks(questions, hybrid_search, args.depth)
+    _write_result(
+        args.out,
+        {
+            "date": datetime.date.today().isoformat(),
+            **_git_info(),
+            "label": args.label,
+            "gt": Path(args.gt).name,
+            "chroma_path": recorded_path(path),
+            "depth": args.depth,
+            "rows": rows,
+        },
+    )
+    for r in rows:
+        print(json.dumps(r))
+    return 0
+
+
 def _load_caches(paths, gt) -> dict[str, dict]:
     caches = {}
     for path in paths:
@@ -559,6 +608,13 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "report":
             s.add_argument("--tune", required=True, help="sweep result holding the chosen config")
         s.set_defaults(func=func)
+    k = sub.add_parser("ranks", help="rank of the first relevant child per retriever")
+    k.add_argument("--label", required=True, choices=["openai", "local"])
+    k.add_argument("--chroma-path")
+    k.add_argument("--gt", default=str(GROUND_TRUTH))
+    k.add_argument("--depth", type=int, default=300)
+    k.add_argument("--out", required=True)
+    k.set_defaults(func=_cmd_ranks)
     t = sub.add_parser("table")
     t.add_argument("files", nargs="+")
     t.set_defaults(func=lambda a: print(render_table(a.files)) or 0)
