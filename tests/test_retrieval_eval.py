@@ -202,3 +202,15 @@ def test_run_parser_defaults_pool_and_ground_truth():
 
     assert rv.RERANK_POOL == DEFAULT_CANDIDATES == 50
     assert args.gt == str(rv.GROUND_TRUTH)
+
+
+def test_check_labels_counts_child_chunks_when_given():
+    parents = {"col": ["revenue was 42 and more"]}
+    kids = {"col": ["revenue was 42", "and more", "42 again"]}
+    q = [{"id": "q1", "collection": "col", "evidence": ["42"]}]
+    (r,) = rv.check_labels(q, parents.__getitem__, kids.__getitem__)
+    assert (r["parents"], r["child_count"]) == (1, 2)
+
+
+def test_check_labels_cli_children_flag():
+    assert rv.build_parser().parse_args(["check-labels", "--children"]).children is True

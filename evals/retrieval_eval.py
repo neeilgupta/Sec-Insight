@@ -196,25 +196,30 @@ def render_table(results_files: list[str]) -> str:
     return "\n".join(lines)
 
 
-def check_labels(questions, texts_for) -> list[dict]:
+def check_labels(questions, texts_for, children_for=None) -> list[dict]:
     """Per question: how many parents are relevant, and which strings hit none.
 
-    ``texts_for(collection)`` returns that collection's parent texts.
+    ``texts_for(collection)`` returns that collection's parent texts. With ``children_for``
+    (child chunk texts), each row also carries ``child_count``: child chunks matching evidence.
     """
     cache: dict[str, list[str]] = {}
+    kid_cache: dict[str, list[str]] = {}
     report = []
     for q in questions:
         name = q["collection"]
         if name not in cache:
             cache[name] = [normalize(t) for t in set(texts_for(name))]
         needles = {e: normalize(e) for e in q["evidence"]}
-        report.append(
-            {
-                "id": q["id"],
-                "parents": sum(any(n in t for n in needles.values()) for t in cache[name]),
-                "missing": [e for e, n in needles.items() if not any(n in t for t in cache[name])],
-            }
-        )
+        row = {
+            "id": q["id"],
+            "parents": sum(any(n in t for n in needles.values()) for t in cache[name]),
+            "missing": [e for e, n in needles.items() if not any(n in t for t in cache[name])],
+        }
+        if children_for is not None:
+            if name not in kid_cache:
+                kid_cache[name] = [normalize(t) for t in children_for(name)]
+            row["child_count"] = sum(any(n in t for n in needles.values()) for t in kid_cache[name])
+        report.append(row)
     return report
 
 
@@ -405,11 +410,18 @@ def _cmd_check_labels(args) -> int:
         metas = catalog._client().get_collection(name=name).get(include=["metadatas", "documents"])
         return [m.get("parent_text") or d for m, d in zip(metas["metadatas"], metas["documents"])]
 
-    report = check_labels(json.loads(Path(args.gt).read_text()), texts_for)
+    def children_for(name):
+        return catalog._client().get_collection(name=name).get(include=["documents"])["documents"]
+
+    report = check_labels(
+        json.loads(Path(args.gt).read_text()), texts_for, children_for if args.children else None
+    )
     for r in report:
         extra = f"  MISSING {r['missing']}" if r["missing"] else ""
-        print(f"{r['id']}  parents={r['parents']}{extra}")
-    return 1 if any(r["missing"] for r in report) else 0
+        kids = f"  children={r['child_count']}" if "child_count" in r else ""
+        print(f"{r['id']}  parents={r['parents']}{kids}{extra}")
+    bad = any(r["missing"] or r.get("child_count") == 0 for r in report)
+    return 1 if bad else 0
 
 
 def _git_info() -> dict:
@@ -589,6 +601,7 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("check-labels")
     c.add_argument("--chroma-path")
     c.add_argument("--gt", default=str(GROUND_TRUTH))
+    c.add_argument("--children", action="store_true", help="also count matching child chunks")
     c.set_defaults(func=_cmd_check_labels)
     r = sub.add_parser("run")
     r.add_argument("--label", required=True, choices=["openai", "local"])
